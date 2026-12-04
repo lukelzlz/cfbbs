@@ -46,10 +46,12 @@ export function getAuthSettings(environment: AuthEnvironment) {
   };
 }
 
-export function createAuth(environment: AuthEnvironment) {
-  const settings = getAuthSettings(environment);
+function buildAuth(
+  environment: AuthEnvironment,
+  settings: ReturnType<typeof getAuthSettings>,
+  emailEnabled: boolean,
+) {
   const database = createDatabase(environment.DB);
-  const emailEnabled = environment.EMAIL_MODE?.trim().toLowerCase() === "http";
 
   return betterAuth({
     baseURL: settings.origin,
@@ -170,6 +172,31 @@ export function createAuth(environment: AuthEnvironment) {
       },
     },
   });
+}
+
+type Auth = ReturnType<typeof buildAuth>;
+
+const authByEnvironment = new WeakMap<
+  AuthEnvironment,
+  { key: string; auth: Auth }
+>();
+
+function authCacheKey(origin: string, secret: string, emailEnabled: boolean) {
+  // Everything baked into the better-auth instance at construction time.
+  // A changed value on the same env object must produce a fresh instance.
+  return JSON.stringify([origin, secret, emailEnabled]);
+}
+
+export function createAuth(environment: AuthEnvironment) {
+  const settings = getAuthSettings(environment);
+  const emailEnabled = environment.EMAIL_MODE?.trim().toLowerCase() === "http";
+  const key = authCacheKey(settings.origin, settings.secret, emailEnabled);
+  const cached = authByEnvironment.get(environment);
+  if (cached?.key === key) return cached.auth;
+
+  const auth = buildAuth(environment, settings, emailEnabled);
+  authByEnvironment.set(environment, { key, auth });
+  return auth;
 }
 
 export async function handleAuthRequest(
