@@ -294,7 +294,7 @@ export function MarkdownEditor({
         </label>
         <div className="flex flex-wrap gap-2">
           {enableUpload ? (
-            <label className="cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-slate-50">
+            <label className="hover:bg-muted cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium">
               {uploading ? `上传中 ${totalProgress}%` : "上传附件"}
               <input
                 className="sr-only"
@@ -312,7 +312,7 @@ export function MarkdownEditor({
             </label>
           ) : null}
           <button
-            className="rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-slate-50"
+            className="hover:bg-muted rounded-md border px-3 py-1.5 text-xs font-medium"
             type="button"
             onClick={requestPreview}
           >
@@ -331,7 +331,7 @@ export function MarkdownEditor({
         className="rounded-md border px-3 py-2 font-normal"
       />
       {draftConflict ? (
-        <p role="alert" className="text-sm text-amber-700">
+        <p role="alert" className="text-warning text-sm">
           服务器上的内容在这份草稿保存后已更新，提交前请确认不会覆盖他人的修改。
         </p>
       ) : null}
@@ -344,14 +344,14 @@ export function MarkdownEditor({
         />
       ))}
       {uploadError ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-destructive text-sm">
           {uploadError}
         </p>
       ) : null}
       {attachments.length ? (
         <>
           <MediaGallery attachments={attachments} />
-          <ul className="space-y-2 rounded-md border bg-slate-50 p-3 text-sm">
+          <ul className="bg-muted space-y-2 rounded-md border p-3 text-sm">
             {attachments.map((attachment, index) => (
               <li
                 key={attachment.id}
@@ -365,9 +365,9 @@ export function MarkdownEditor({
                     reorderAttachment(dragIndex.current, index);
                   dragIndex.current = null;
                 }}
-                className="flex flex-wrap items-center gap-2 rounded px-2 py-1 hover:bg-white"
+                className="hover:bg-card flex flex-wrap items-center gap-2 rounded px-2 py-1"
               >
-                <span className="cursor-grab text-slate-500">☷</span>
+                <span className="text-muted-foreground cursor-grab">☷</span>
                 <a
                   className="min-w-0 flex-1 truncate text-blue-700 hover:underline"
                   href={attachment.url}
@@ -376,11 +376,11 @@ export function MarkdownEditor({
                 >
                   {attachment.originalFilename}
                 </a>
-                <span className="text-xs text-slate-500">
+                <span className="text-muted-foreground text-xs">
                   {attachment.kind} · {attachment.contentType}
                 </span>
                 <button
-                  className="text-xs text-slate-600 hover:text-red-700"
+                  className="text-foreground/80 hover:text-destructive text-xs"
                   type="button"
                   onClick={() =>
                     setAttachments((current) =>
@@ -395,7 +395,7 @@ export function MarkdownEditor({
           </ul>
         </>
       ) : enableUpload ? (
-        <p className="text-xs text-slate-500">
+        <p className="text-muted-foreground text-xs">
           支持 jpeg/png/webp/gif/pdf/txt/zip，单文件 ≤ 5MB，每帖最多{" "}
           {maxAttachmentsPerPost} 个附件。
         </p>
@@ -404,15 +404,15 @@ export function MarkdownEditor({
         <section
           aria-live="polite"
           aria-label="Markdown 预览"
-          className="rounded-md border bg-slate-50 p-4"
+          className="bg-muted rounded-md border p-4"
         >
           <h3 className="text-sm font-semibold">预览</h3>
           {previewError ? (
-            <p role="alert" className="mt-3 text-sm text-red-700">
+            <p role="alert" className="text-destructive mt-3 text-sm">
               {previewError}
             </p>
           ) : previewHtml === null ? (
-            <p className="mt-3 text-sm text-slate-500">正在生成预览…</p>
+            <p className="text-muted-foreground mt-3 text-sm">正在生成预览…</p>
           ) : (
             <article
               className="prose prose-slate mt-3 max-w-none"

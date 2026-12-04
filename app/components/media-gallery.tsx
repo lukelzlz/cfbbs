@@ -37,7 +37,7 @@ export function MediaGallery({
             <button
               key={attachment.id}
               type="button"
-              className="group relative aspect-square overflow-hidden rounded-md border bg-slate-50"
+              className="group bg-muted relative aspect-square overflow-hidden rounded-md border"
               onClick={() => setSelected(attachment)}
               aria-label={`查看 ${attachment.originalFilename}`}
             >
@@ -67,7 +67,7 @@ export function MediaGallery({
               >
                 {attachment.originalFilename}
               </a>
-              <span className="shrink-0 text-xs text-slate-500">
+              <span className="text-muted-foreground shrink-0 text-xs">
                 {formatBytes(attachment.byteSize)}
               </span>
             </li>

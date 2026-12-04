@@ -93,7 +93,11 @@ export function ConfirmPrompt({
       {Object.entries(hiddenFields ?? {}).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      <p id={warningId} role="alert" className="text-sm text-red-800">
+      <p
+        id={warningId}
+        role="alert"
+        className="text-destructive-soft-foreground text-sm"
+      >
         {warning}
       </p>
       <div className="flex flex-wrap gap-2">
@@ -102,14 +106,14 @@ export function ConfirmPrompt({
           type="submit"
           disabled={submitting}
           aria-describedby={warningId}
-          className="rounded-md border border-red-300 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-800 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+          className="border-destructive-border bg-destructive-soft text-destructive-soft-foreground hover:bg-destructive/10 rounded-md border px-4 py-2.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitting ? pendingLabel : confirmLabel}
         </button>
         <button
           type="button"
           disabled={submitting}
-          className="rounded-md border border-slate-300 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          className="border-border text-foreground hover:bg-muted rounded-md border px-4 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
           onClick={onCancel}
         >
           取消
