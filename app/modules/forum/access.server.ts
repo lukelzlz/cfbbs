@@ -37,6 +37,27 @@ export async function canViewPrivateForumContent(
   ).allowed;
 }
 
+export async function loadViewablePrivateBoardIds(
+  database: D1Database,
+  userId: string,
+): Promise<Set<string>> {
+  const result = await database
+    .prepare(
+      `SELECT DISTINCT path.descendant_id AS boardId
+       FROM board_closure AS path
+       WHERE EXISTS (
+         SELECT 1 FROM group_members
+         INNER JOIN group_permissions ON group_permissions.group_id = group_members.group_id
+         WHERE group_members.user_id = ?
+           AND group_permissions.permission_key = 'boards.view'
+           AND (group_permissions.board_id IS NULL OR group_permissions.board_id = path.ancestor_id)
+       )`,
+    )
+    .bind(userId)
+    .all<{ boardId: string }>();
+  return new Set(result.results.map((row) => row.boardId));
+}
+
 export async function canCreateForumThread(
   database: D1Database,
   board: ForumBoard,
