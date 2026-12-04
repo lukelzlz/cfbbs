@@ -348,9 +348,9 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
   const notice = searchParams.get("error");
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
-      <p className="text-sm text-slate-500">
+      <p className="text-muted-foreground text-sm">
         <Link
-          className="hover:text-blue-700 hover:underline"
+          className="hover:text-link-hover hover:underline"
           to={`/boards/${board.id}`}
         >
           {board.title}
@@ -362,16 +362,16 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
       {notice ? (
         <p
           role="alert"
-          className="mt-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          className="border-warning-border bg-warning-soft text-warning mt-4 rounded-md border px-4 py-3 text-sm"
         >
           {notice}
         </p>
       ) : null}
       {thread.isLocked ? (
-        <p className="mt-3 text-sm text-amber-700">本主题已锁定。</p>
+        <p className="text-warning mt-3 text-sm">本主题已锁定。</p>
       ) : null}
       {thread.isPinned ? (
-        <p className="mt-2 text-sm text-blue-700">本主题已置顶。</p>
+        <p className="text-link mt-2 text-sm">本主题已置顶。</p>
       ) : null}
       {session ? (
         <Form
@@ -388,11 +388,11 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
             <option value="all">订阅全部回复</option>
             <option value="mentions">仅被提及时</option>
           </select>
-          <button className="rounded-md border px-3 py-1.5 hover:bg-slate-50">
+          <button className="hover:bg-muted rounded-md border px-3 py-1.5">
             保存订阅
           </button>
           <Link
-            className="text-slate-500 hover:underline"
+            className="text-muted-foreground hover:underline"
             to="/settings/notifications"
           >
             管理通知设置
@@ -408,7 +408,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
                 name="intent"
                 value={thread.isPinned ? "unpin" : "pin"}
               />
-              <button className="rounded-md border px-3 py-1.5 hover:bg-slate-50">
+              <button className="hover:bg-muted rounded-md border px-3 py-1.5">
                 {thread.isPinned ? "取消置顶" : "置顶主题"}
               </button>
             </Form>
@@ -420,7 +420,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
                 name="intent"
                 value={thread.isLocked ? "unlock" : "lock"}
               />
-              <button className="rounded-md border px-3 py-1.5 hover:bg-slate-50">
+              <button className="hover:bg-muted rounded-md border px-3 py-1.5">
                 {thread.isLocked ? "解除锁定" : "锁定主题"}
               </button>
             </Form>
@@ -435,7 +435,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
             key={post.id}
             className="rounded-lg border p-5"
           >
-            <p className="text-sm text-slate-500">
+            <p className="text-muted-foreground text-sm">
               {post.authorActorUri ? (
                 <a className="hover:underline" href={post.authorActorUri}>
                   {post.authorName ?? post.authorActorUri}
@@ -461,7 +461,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
             <MediaGallery attachments={post.attachments ?? []} />
             {post.quoteUri ? (
               <a
-                className="mt-4 block rounded-md border bg-slate-50 p-3 text-sm text-blue-700 hover:underline"
+                className="bg-muted text-link mt-4 block rounded-md border p-3 text-sm hover:underline"
                 href={post.quoteUri}
                 rel="nofollow noopener"
                 target="_blank"
@@ -495,26 +495,30 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
                       />
                       <span>{option.label}</span>
                       {post.poll?.hasVoted ? (
-                        <span className="text-slate-500">({option.votes})</span>
+                        <span className="text-muted-foreground">
+                          ({option.votes})
+                        </span>
                       ) : null}
                     </label>
                   ))}
                 </div>
                 {session && !post.poll.hasVoted ? (
-                  <button className="mt-3 rounded-md border px-3 py-1.5 text-sm hover:bg-slate-50">
+                  <button className="hover:bg-muted mt-3 rounded-md border px-3 py-1.5 text-sm">
                     投票
                   </button>
                 ) : null}
                 {!session ? (
-                  <p className="mt-3 text-xs text-slate-500">登录后参与投票</p>
+                  <p className="text-muted-foreground mt-3 text-xs">
+                    登录后参与投票
+                  </p>
                 ) : null}
               </Form>
             ) : null}
             {post.parentPostId ? (
-              <p className="mt-4 text-xs text-slate-500">
+              <p className="text-muted-foreground mt-4 text-xs">
                 回复{" "}
                 <a
-                  className="text-blue-700 hover:underline"
+                  className="text-link hover:underline"
                   href={`/threads/${thread.id}#post-${post.parentPostId}`}
                 >
                   #{post.parentPostId.slice(0, 8)}
@@ -524,7 +528,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
             {post.parentPostId && post.parentRenderedHtml ? (
               <a
                 href={`#post-${post.parentPostId}`}
-                className="mt-3 block rounded-md border-l-2 border-slate-300 bg-slate-50 p-3 text-sm text-slate-600"
+                className="border-border bg-muted text-foreground/80 mt-3 block rounded-md border-l-2 p-3 text-sm"
               >
                 <span className="font-medium">
                   {post.parentAuthorName ?? post.parentAuthorHandle ?? "父回复"}
@@ -536,7 +540,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
               </a>
             ) : null}
             {post.parentPostId && !post.parentRenderedHtml ? (
-              <p className="mt-3 text-xs text-slate-500">父回复不可见</p>
+              <p className="text-muted-foreground mt-3 text-xs">父回复不可见</p>
             ) : null}
             {session ? (
               <div className="post-actions">
@@ -645,7 +649,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
                           className="rounded-md border px-2 py-1.5 text-sm"
                         />
                       </label>
-                      <button className="w-fit rounded-md border px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
+                      <button className="text-foreground hover:bg-muted w-fit rounded-md border px-3 py-1.5 text-sm">
                         提交举报
                       </button>
                     </Form>
@@ -667,7 +671,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
                 ) : null}
               </div>
             ) : (
-              <p className="mt-4 text-xs text-slate-500">
+              <p className="text-muted-foreground mt-4 text-xs">
                 点赞 {post.likeCount}
               </p>
             )}
@@ -676,7 +680,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
       </ol>
       {loaderData.nextCursor ? (
         <Link
-          className="mt-5 inline-block text-sm text-blue-700 hover:underline"
+          className="text-link mt-5 inline-block text-sm hover:underline"
           to={`/threads/${thread.id}?cursor=${loaderData.nextCursor}`}
         >
           加载更多回复
@@ -684,7 +688,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
       ) : null}
 
       {requiresVerification ? (
-        <p className="mt-8 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="border-warning-border bg-warning-soft text-warning mt-8 rounded-md border px-4 py-3 text-sm">
           请先验证邮箱后再回复或发起联邦互动。{" "}
           <Link
             className="font-medium underline"
@@ -697,7 +701,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
         <section className="mt-8 rounded-lg border p-5">
           <h2 className="font-semibold">回复主题</h2>
           {actionData?.error ? (
-            <p role="alert" className="mt-3 text-sm text-red-700">
+            <p role="alert" className="text-destructive mt-3 text-sm">
               {actionData.error}
             </p>
           ) : null}
@@ -712,7 +716,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
                   value={quoteTarget.postId}
                 />
                 <input type="hidden" name="quoteUri" value={quoteTarget.uri} />
-                <p className="rounded-md border-l-2 border-blue-400 bg-slate-50 p-3 text-sm text-slate-600">
+                <p className="border-primary/40 bg-muted text-foreground/80 rounded-md border-l-2 p-3 text-sm">
                   正在引用“{quoteTarget.title}”中的公开内容。{" "}
                   <button
                     type="button"
@@ -725,7 +729,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
               </>
             ) : null}
             {replyTo !== thread.firstPostId ? (
-              <p className="text-sm text-slate-500">
+              <p className="text-muted-foreground text-sm">
                 正在回复 #{replyTo.slice(0, 8)}{" "}
                 <button
                   type="button"
@@ -770,19 +774,19 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
             </details>
             <button
               disabled={navigation.state !== "idle"}
-              className="w-fit rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 w-fit rounded-md px-4 py-2 text-sm font-medium disabled:cursor-wait disabled:opacity-60"
             >
               {navigation.state === "submitting" ? "正在发表…" : "发表回复"}
             </button>
           </Form>
         </section>
       ) : session ? (
-        <p className="mt-8 text-sm text-slate-500">
+        <p className="text-muted-foreground mt-8 text-sm">
           您没有在此主题回复的权限。
         </p>
       ) : (
-        <p className="mt-8 text-sm text-slate-500">
-          <Link className="text-blue-700 hover:underline" to="/auth/login">
+        <p className="text-muted-foreground mt-8 text-sm">
+          <Link className="text-link hover:underline" to="/auth/login">
             登录
           </Link>
           后可参与讨论。

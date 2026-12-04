@@ -369,7 +369,7 @@ export function MarkdownEditor({
               >
                 <span className="text-muted-foreground cursor-grab">☷</span>
                 <a
-                  className="min-w-0 flex-1 truncate text-blue-700 hover:underline"
+                  className="text-link min-w-0 flex-1 truncate hover:underline"
                   href={attachment.url}
                   target="_blank"
                   rel="nofollow ugc noopener"
