@@ -233,50 +233,56 @@
   }
 }
 
-* {
-  box-sizing: border-box;
-}
+/* Global element resets live in `@layer base` on purpose: unlayered element
+   selectors beat every `@layer utilities` rule regardless of specificity, so
+   `a { color: inherit }` used to kill `text-*` on links (and `underline`).
+   Defaults below are unchanged — only their cascade rank moved. */
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
 
-html {
-  min-width: 320px;
-  background: var(--background);
-  font-family: var(--font-sans);
-}
+  html {
+    min-width: 320px;
+    background: var(--background);
+    font-family: var(--font-sans);
+  }
 
-body {
-  min-height: 100vh;
-  margin: 0;
-  background: var(--background);
-  color: var(--foreground);
-  font-size: 15px;
-  line-height: 1.55;
-  -webkit-font-smoothing: antialiased;
-}
+  body {
+    min-height: 100vh;
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
 
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
-}
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
 
-button {
-  cursor: pointer;
-}
+  button {
+    cursor: pointer;
+  }
 
-:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--ring) 32%, transparent);
-  outline-offset: 2px;
+  :focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--ring) 32%, transparent);
+    outline-offset: 2px;
+  }
 }
 
 .skip-link {
