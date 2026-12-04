@@ -13,6 +13,8 @@ export const rateLimitRules = {
   search: { name: "search", limit: 60, windowSeconds: 60 },
   preview: { name: "preview", limit: 30, windowSeconds: 60 },
   email: { name: "email", limit: 5, windowSeconds: 3600 },
+  interaction: { name: "interaction", limit: 60, windowSeconds: 600 },
+  report: { name: "report", limit: 10, windowSeconds: 3600 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitResult = {
@@ -96,6 +98,27 @@ export async function consumeRateLimit(
       degraded: true,
     };
   }
+}
+
+/**
+ * Writes are counted per signed-in account, and per IP for an anonymous caller:
+ * a shared IP still gets its own budget, and signing out cannot reset a
+ * spammer's counter.
+ */
+export async function consumeWriteLimit(
+  database: D1Database,
+  input: {
+    request: Request;
+    userId?: string | null;
+    scope: string;
+    rule: RateLimitRule;
+  },
+) {
+  return consumeRateLimit(database, {
+    scope: input.scope,
+    subject: input.userId ?? `ip:${requestIp(input.request)}`,
+    rule: input.rule,
+  });
 }
 
 export function rateLimitResponse(retryAfter = 60) {

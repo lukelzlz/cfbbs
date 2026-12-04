@@ -7,6 +7,11 @@ import { profiles } from "@/db/schema";
 import { setLocalFollow } from "@/modules/identity/local-follows";
 import { requireVerifiedSession } from "@/modules/identity/auth.server";
 import { validateHandle } from "@/modules/identity/handle";
+import {
+  consumeWriteLimit,
+  rateLimitResponse,
+  rateLimitRules,
+} from "@/modules/rate-limit.server";
 
 export async function action({ params, request, context }: Route.ActionArgs) {
   const session = await requireVerifiedSession(
@@ -18,6 +23,13 @@ export async function action({ params, request, context }: Route.ActionArgs) {
     }
     throw error;
   });
+  const limited = await consumeWriteLimit(context.cloudflare.env.DB, {
+    request,
+    userId: session.user.id,
+    scope: "interaction",
+    rule: rateLimitRules.interaction,
+  });
+  if (!limited.allowed) return rateLimitResponse(limited.retryAfter);
   const handle = validateHandle(params.handle ?? "");
   if (!handle.ok) throw new Response("Not found", { status: 404 });
   const profile = await createDatabase(
