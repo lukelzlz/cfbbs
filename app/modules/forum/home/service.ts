@@ -56,21 +56,8 @@ const publicTopicQuery = `
     threads.title,
     threads.is_pinned AS isPinned,
     COALESCE(profiles.display_name, profiles.handle, '未署名用户') AS authorName,
-    (
-      SELECT COUNT(*)
-      FROM posts AS reply
-      WHERE reply.thread_id = threads.id
-        AND reply.id != threads.first_post_id
-        AND reply.visibility = 'public'
-        AND reply.state = 'published'
-    ) AS replyCount,
-    (
-      SELECT MAX(activity_post.published_at)
-      FROM posts AS activity_post
-      WHERE activity_post.thread_id = threads.id
-        AND activity_post.visibility = 'public'
-        AND activity_post.state = 'published'
-    ) AS activityAt
+    threads.public_reply_count AS replyCount,
+    threads.public_last_activity_at AS activityAt
   FROM threads
   INNER JOIN boards ON boards.id = threads.board_id
   INNER JOIN posts AS first_post ON first_post.id = threads.first_post_id
@@ -96,14 +83,7 @@ function publicTopicQueryFor(sort: HomeSort) {
   const unrepliedClause =
     sort === "unreplied"
       ? `
-  AND NOT EXISTS (
-    SELECT 1
-    FROM posts AS reply
-    WHERE reply.thread_id = threads.id
-      AND reply.id != threads.first_post_id
-      AND reply.visibility = 'public'
-      AND reply.state = 'published'
-  )`
+  AND threads.public_reply_count = 0`
       : "";
   return `${publicTopicQuery}${unrepliedClause}
   ${sortClause}
@@ -157,14 +137,7 @@ export async function loadPublicHome(
   const unrepliedClause =
     sort === "unreplied"
       ? `
-  AND NOT EXISTS (
-    SELECT 1
-    FROM posts AS reply
-    WHERE reply.thread_id = threads.id
-      AND reply.id != threads.first_post_id
-      AND reply.visibility = 'public'
-      AND reply.state = 'published'
-  )`
+  AND threads.public_reply_count = 0`
       : "";
   const orderClause =
     sort === "active"
