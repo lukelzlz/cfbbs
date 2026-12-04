@@ -9,7 +9,8 @@
 
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, "PingFang SC",
+  --font-sans:
+    "Geist Variable", ui-sans-serif, system-ui, "PingFang SC",
     "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -522,6 +523,83 @@ button {
   min-height: 36px;
   padding: 0 13px;
   font-size: 13px;
+}
+
+/* Post action row: a quiet text toolbar on desktop, full tap targets on phones. */
+.post-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin-top: 16px;
+}
+
+.post-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted-foreground);
+  padding: 0 8px;
+  min-height: 32px;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition:
+    color 150ms ease,
+    background 150ms ease;
+}
+
+.post-action:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.post-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.post-action--pill {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.post-action--active {
+  background: var(--accent-soft);
+  color: var(--accent-foreground);
+}
+
+.post-action--danger {
+  color: var(--destructive);
+}
+
+.post-action--danger:hover {
+  background: var(--destructive-soft);
+  color: var(--destructive);
+}
+
+.post-actions__reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* Delete sits apart from reply so a thumb aimed at one cannot land on the other. */
+.post-actions__danger {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  border-left: 1px solid var(--border);
+  padding-left: 10px;
+}
+
+.post-actions__report > summary {
+  list-style: none;
 }
 
 .forum-page {
@@ -1240,6 +1318,30 @@ main:not(.forum-page) .prose {
     padding: 0 14px;
     white-space: nowrap;
     flex-shrink: 0;
+  }
+
+  .post-actions {
+    gap: 2px 4px;
+  }
+
+  .post-action {
+    min-height: var(--tap-size);
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  .post-action--pill {
+    padding: 0 12px;
+    font-size: 12px;
+  }
+
+  .post-actions__danger {
+    width: 100%;
+    margin-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    padding-top: 4px;
+    padding-left: 0;
   }
 
   .app-header__actions > .app-header__compose {

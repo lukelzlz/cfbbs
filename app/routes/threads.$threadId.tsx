@@ -539,9 +539,9 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
               <p className="mt-3 text-xs text-slate-500">父回复不可见</p>
             ) : null}
             {session ? (
-              <div className="mt-4 flex items-start gap-4">
+              <div className="post-actions">
                 <Form method="post" action={`/posts/${post.id}/like`}>
-                  <button className="text-sm text-slate-600 hover:text-blue-700">
+                  <button className="post-action">
                     {post.viewerLiked ? "取消点赞" : "点赞"}（{post.likeCount}）
                   </button>
                 </Form>
@@ -551,11 +551,11 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
                     name="bookmarked"
                     value={String(!post.viewerBookmarked)}
                   />
-                  <button className="text-sm text-slate-600 hover:text-blue-700">
+                  <button className="post-action">
                     {post.viewerBookmarked ? "取消收藏" : "收藏"}
                   </button>
                 </Form>
-                <div className="flex flex-wrap gap-1">
+                <div className="post-actions__reactions">
                   {(post.reactions ?? []).map((reaction) => (
                     <Form
                       key={reaction.emoji}
@@ -568,7 +568,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
                         value={reaction.emoji}
                       />
                       <button
-                        className={`rounded-full border px-2 py-0.5 text-xs ${reaction.viewerReacted ? "bg-orange-50" : ""}`}
+                        className={`post-action post-action--pill ${reaction.viewerReacted ? "post-action--active" : ""}`}
                         title="切换反应"
                       >
                         {reaction.emoji} {reaction.count}
@@ -578,7 +578,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
                   <Form method="post" action={`/posts/${post.id}/react`}>
                     <input type="hidden" name="emoji" value="👍" />
                     <button
-                      className="rounded-full border px-2 py-0.5 text-xs"
+                      className="post-action post-action--pill"
                       title="添加赞"
                     >
                       👍
@@ -586,14 +586,12 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
                   </Form>
                 </div>
                 <Form method="post" action={`/posts/${post.id}/boost`}>
-                  <button className="text-sm text-slate-600 hover:text-blue-700">
-                    Boost
-                  </button>
+                  <button className="post-action">Boost</button>
                 </Form>
                 <button
                   type="button"
                   disabled={!post.federationObjectId}
-                  className="text-sm text-slate-600 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="post-action"
                   onClick={() => {
                     if (!post.federationObjectId) return;
                     setQuoteTarget({
@@ -611,7 +609,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
                 </button>
                 <button
                   type="button"
-                  className="text-sm text-slate-600 hover:text-blue-700"
+                  className="post-action"
                   onClick={() => {
                     setReplyTo(post.id);
                     document
@@ -623,24 +621,13 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
                 </button>
                 {post.authorUserId !== null &&
                 (post.authorUserId === session.user.id || canEditAny) ? (
-                  <Link
-                    className="text-sm text-slate-600 hover:text-blue-700"
-                    to={`/posts/${post.id}/edit`}
-                  >
+                  <Link className="post-action" to={`/posts/${post.id}/edit`}>
                     编辑
                   </Link>
                 ) : null}
-                {post.authorUserId !== null &&
-                (post.authorUserId === session.user.id || canDeleteAny) ? (
-                  <Form method="post" action={`/posts/${post.id}/delete`}>
-                    <button className="text-sm text-red-700 hover:text-red-900">
-                      删除
-                    </button>
-                  </Form>
-                ) : null}
                 {session.user.emailVerified ? (
-                  <details className="text-sm text-slate-500">
-                    <summary className="cursor-pointer hover:text-slate-900">
+                  <details className="post-actions__report">
+                    <summary className="post-action cursor-pointer">
                       举报
                     </summary>
                     <Form
@@ -664,10 +651,20 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
                     </Form>
                   </details>
                 ) : (
-                  <span className="text-sm text-slate-400">
+                  <span className="text-muted-foreground text-sm">
                     验证邮箱后可举报
                   </span>
                 )}
+                {post.authorUserId !== null &&
+                (post.authorUserId === session.user.id || canDeleteAny) ? (
+                  <div className="post-actions__danger">
+                    <Form method="post" action={`/posts/${post.id}/delete`}>
+                      <button className="post-action post-action--danger">
+                        删除
+                      </button>
+                    </Form>
+                  </div>
+                ) : null}
               </div>
             ) : (
               <p className="mt-4 text-xs text-slate-500">
