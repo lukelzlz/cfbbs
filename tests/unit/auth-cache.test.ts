@@ -25,40 +25,50 @@ describe("createAuth cache", () => {
     expect(createAuth(env)).toBe(createAuth(env));
   });
 
-  it("does not share instances between distinct env objects", () => {
-    // Tests and multi-tenant runtimes construct env literals; a cache hit must
-    // never leak configuration from one env object into another.
-    expect(createAuth(environment())).not.toBe(createAuth(environment()));
+  it("shares the instance across distinct env objects with the same config", () => {
+    // workerd constructs a fresh env object per request; identity must not
+    // matter, only the configuration baked into the instance.
+    const first = environment();
+    const second = environment();
+
+    expect(second).not.toBe(first);
+    expect(createAuth(second)).toBe(createAuth(first));
   });
 
-  it("rebuilds the instance when the origin changes on the same env object", () => {
-    const env = environment();
-    const first = createAuth(env);
+  it("rebuilds the instance when the secret changes", () => {
+    const first = createAuth(environment());
 
-    env.APP_ORIGIN = "https://other.example.test";
-    const second = createAuth(env);
+    const second = createAuth(
+      environment({
+        BETTER_AUTH_SECRET: "another-secret-that-is-long-enough-32",
+      }),
+    );
+
+    expect(second).not.toBe(first);
+  });
+
+  it("rebuilds the instance when the origin changes", () => {
+    const first = createAuth(environment());
+
+    const second = createAuth(
+      environment({ APP_ORIGIN: "https://other.example.test" }),
+    );
 
     expect(second).not.toBe(first);
     expect(second.options.baseURL).toBe("https://other.example.test");
   });
 
   it("rebuilds the instance when email delivery mode changes", () => {
-    const env = environment();
-    const first = createAuth(env);
-
-    env.EMAIL_MODE = "http";
-    const second = createAuth(env);
+    const first = createAuth(environment());
+    const second = createAuth(environment({ EMAIL_MODE: "http" }));
 
     expect(second).not.toBe(first);
     expect(second.options.emailVerification?.sendOnSignUp).toBe(true);
   });
 
-  it("keeps serving the cached instance while its config is unchanged", () => {
-    const env = environment({ EMAIL_MODE: "http" });
-    const first = createAuth(env);
+  it("keeps the cached instance while the effective config is unchanged", () => {
+    const first = createAuth(environment({ EMAIL_MODE: "http" }));
 
-    env.EMAIL_MODE = " http ";
-    expect(createAuth(env).options.emailVerification?.sendOnSignUp).toBe(true);
-    expect(createAuth(env)).toBe(first);
+    expect(createAuth(environment({ EMAIL_MODE: " http " }))).toBe(first);
   });
 });
