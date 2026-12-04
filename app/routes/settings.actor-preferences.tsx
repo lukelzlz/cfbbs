@@ -60,7 +60,7 @@ export default function ActorPreferences({ loaderData }: Route.ComponentProps) {
       <h1 className="text-3xl font-semibold tracking-tight">
         已静音和已屏蔽的账号
       </h1>
-      <p className="mt-2 text-sm text-slate-600">
+      <p className="text-muted-foreground mt-2 text-sm">
         这些设置只影响你的内容流和通知。解除设置不会自动恢复之前已隐藏的通知。
       </p>
       {loaderData.preferences.length > 0 ? (
@@ -75,13 +75,13 @@ export default function ActorPreferences({ loaderData }: Route.ComponentProps) {
                   {preference.actorName || preference.actorUri}
                 </p>
                 <a
-                  className="block truncate text-sm text-blue-700 hover:underline"
+                  className="text-link block truncate text-sm hover:underline"
                   href={preference.actorUri}
                 >
                   {preference.actorUri}
                 </a>
               </div>
-              <span className="text-sm text-slate-600">
+              <span className="text-muted-foreground text-sm">
                 {preference.state === "muted" ? "已静音" : "已屏蔽"}
               </span>
               <Form method="post">
@@ -91,7 +91,7 @@ export default function ActorPreferences({ loaderData }: Route.ComponentProps) {
                   name="actorId"
                   value={preference.actorId}
                 />
-                <button className="text-sm text-blue-700 hover:underline">
+                <button className="text-link text-sm hover:underline">
                   解除
                 </button>
               </Form>
@@ -99,7 +99,9 @@ export default function ActorPreferences({ loaderData }: Route.ComponentProps) {
           ))}
         </ol>
       ) : (
-        <p className="mt-8 text-sm text-slate-500">尚未设置静音或屏蔽账号。</p>
+        <p className="text-muted-foreground mt-8 text-sm">
+          尚未设置静音或屏蔽账号。
+        </p>
       )}
     </main>
   );

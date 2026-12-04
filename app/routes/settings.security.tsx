@@ -87,7 +87,7 @@ export default function SecuritySettings({ loaderData }: Route.ComponentProps) {
     <main className="mx-auto max-w-3xl px-6 py-12">
       <h1 className="text-3xl font-semibold tracking-tight">账户安全</h1>
       {actionData?.error ? (
-        <p role="alert" className="mt-4 text-sm text-red-700">
+        <p role="alert" className="text-destructive mt-4 text-sm">
           {actionData.error}
         </p>
       ) : null}
@@ -110,7 +110,7 @@ export default function SecuritySettings({ loaderData }: Route.ComponentProps) {
             placeholder="新密码（至少 12 位）"
             className="rounded-md border px-3 py-2"
           />
-          <button className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white">
+          <button className="bg-primary text-primary-foreground rounded-md px-3 py-2 text-sm font-medium">
             更新密码
           </button>
         </Form>
@@ -124,35 +124,37 @@ export default function SecuritySettings({ loaderData }: Route.ComponentProps) {
             confirmLabel="确认撤销全部会话"
             pendingLabel="正在退出所有设备…"
             warning="所有设备（包括当前设备）会立即退出登录，需要重新输入密码。"
-            triggerClassName="text-sm text-red-700 hover:underline"
+            triggerClassName="text-destructive text-sm hover:underline"
           />
         </div>
         <ul className="mt-4 space-y-3">
           {loaderData.sessions.map((session) => (
             <li
               key={session.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-slate-50 px-3 py-3 text-sm"
+              className="bg-muted flex flex-wrap items-center justify-between gap-3 rounded-md px-3 py-3 text-sm"
             >
               <span>
                 {session.userAgent ?? "未知设备"} ·{" "}
                 {session.ipAddress ?? "未知 IP"}
                 <br />
-                <span className="text-xs text-slate-500">
+                <span className="text-muted-foreground text-xs">
                   创建于 {session.createdAt}
                 </span>
               </span>
               <Form method="post">
                 <input type="hidden" name="intent" value="revoke-session" />
                 <input type="hidden" name="sessionId" value={session.id} />
-                <button className="text-red-700 hover:underline">撤销</button>
+                <button className="text-destructive hover:underline">
+                  撤销
+                </button>
               </Form>
             </li>
           ))}
         </ul>
       </section>
-      <section className="mt-8 rounded-lg border border-red-200 p-5">
-        <h2 className="text-lg font-semibold text-red-800">删除账户</h2>
-        <p className="mt-2 text-sm text-slate-600">
+      <section className="border-destructive-border mt-8 rounded-lg border p-5">
+        <h2 className="text-destructive text-lg font-semibold">删除账户</h2>
+        <p className="text-muted-foreground mt-2 text-sm">
           账户会软删除并立即退出所有会话，历史内容仍保留必要的联邦关联。
         </p>
         <div className="mt-4">
@@ -162,7 +164,7 @@ export default function SecuritySettings({ loaderData }: Route.ComponentProps) {
             confirmLabel="确认删除账户"
             pendingLabel="正在删除…"
             warning="账户会被软删除并立即退出所有设备，此操作不可撤销。历史内容仍保留必要的联邦关联。"
-            triggerClassName="rounded-md border border-red-300 px-4 py-2.5 text-sm text-red-800 hover:bg-red-50"
+            triggerClassName="border-destructive-border text-destructive hover:bg-destructive/10 rounded-md border px-4 py-2.5 text-sm"
           />
         </div>
       </section>
