@@ -66,6 +66,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
             parent's meta, so a root meta export loses theme-color on / and
             /offline. */}
         <meta name="theme-color" content="#e56b42" />
+        {/* Apply the stored theme before hydration, otherwise dark users get a
+            white flash on every full page load. Only the fixed `cfbbs.theme`
+            cookie is read and the value must be light|dark|system, so nothing
+            attacker-controlled is written to the DOM. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var m=document.cookie.match(/(?:^|;\s*)cfbbs\.theme=(light|dark|system)(?:;|$)/);document.documentElement.dataset.theme=m?m[1]:"system";}catch(e){document.documentElement.dataset.theme="system";}})();`,
+          }}
+        />
         <Meta />
         <Links />
       </head>
