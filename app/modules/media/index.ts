@@ -29,7 +29,6 @@ export {
   postAttachmentInsertStatements,
   purgeOrphanMedia,
   replacePostAttachments,
-  softDeletePostMediaLinks,
   storeUploadedMedia,
 } from "./storage";
 export {

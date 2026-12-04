@@ -285,16 +285,6 @@ export async function replacePostAttachments(
   return { ok: true as const };
 }
 
-export async function softDeletePostMediaLinks(
-  database: D1Database,
-  postId: string,
-) {
-  await database
-    .prepare("DELETE FROM post_attachments WHERE post_id = ?")
-    .bind(postId)
-    .run();
-}
-
 export async function purgeOrphanMedia(input: {
   database: D1Database;
   store: MediaBlobStore;
