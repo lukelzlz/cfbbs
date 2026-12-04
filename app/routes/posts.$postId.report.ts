@@ -7,7 +7,7 @@ import {
 } from "@/modules/forum/access.server";
 import { loadForumBoard } from "@/modules/forum/read.server";
 import { createReport } from "@/modules/moderation/reports";
-import { getSession } from "@/modules/identity/auth.server";
+import { requireVerifiedSession } from "@/modules/identity/auth.server";
 
 type ReportablePost = {
   id: string;
@@ -26,8 +26,15 @@ async function loadReportablePost(database: D1Database, postId: string) {
 }
 
 export async function action({ params, request, context }: Route.ActionArgs) {
-  const session = await getSession(request, context.cloudflare.env);
-  if (!session) throw redirect("/auth/login");
+  const session = await requireVerifiedSession(
+    request,
+    context.cloudflare.env,
+  ).catch((error) => {
+    if (error instanceof Response && error.status === 401) {
+      throw redirect("/auth/login");
+    }
+    throw error;
+  });
   const post = await loadReportablePost(
     context.cloudflare.env.DB,
     params.postId ?? "",

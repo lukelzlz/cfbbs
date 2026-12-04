@@ -5,12 +5,19 @@ import type { Route } from "./+types/users.$handle.follow";
 import { createDatabase } from "@/db/client.server";
 import { profiles } from "@/db/schema";
 import { setLocalFollow } from "@/modules/identity/local-follows";
-import { getSession } from "@/modules/identity/auth.server";
+import { requireVerifiedSession } from "@/modules/identity/auth.server";
 import { validateHandle } from "@/modules/identity/handle";
 
 export async function action({ params, request, context }: Route.ActionArgs) {
-  const session = await getSession(request, context.cloudflare.env);
-  if (!session) throw redirect("/auth/login");
+  const session = await requireVerifiedSession(
+    request,
+    context.cloudflare.env,
+  ).catch((error) => {
+    if (error instanceof Response && error.status === 401) {
+      throw redirect("/auth/login");
+    }
+    throw error;
+  });
   const handle = validateHandle(params.handle ?? "");
   if (!handle.ok) throw new Response("Not found", { status: 404 });
   const profile = await createDatabase(

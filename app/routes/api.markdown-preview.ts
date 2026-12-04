@@ -1,5 +1,6 @@
 import type { Route } from "./+types/api.markdown-preview";
 import { renderMarkdownPreview } from "@/modules/forum/markdown/render";
+import { requireVerifiedSession } from "@/modules/identity/auth.server";
 import {
   consumeRateLimit,
   rateLimitResponse,
@@ -8,6 +9,7 @@ import {
 } from "@/modules/rate-limit.server";
 
 export async function action({ request, context }: Route.ActionArgs) {
+  await requireVerifiedSession(request, context.cloudflare.env);
   const limited = await consumeRateLimit(context.cloudflare.env.DB, {
     scope: "preview",
     subject: requestIp(request),
