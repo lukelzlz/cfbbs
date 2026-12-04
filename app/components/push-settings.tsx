@@ -23,8 +23,7 @@ export function PushSettings() {
         !("Notification" in window)
       )
         return;
-      const registration =
-        await navigator.serviceWorker.register("/sw.js");
+      const registration = await navigator.serviceWorker.register("/sw.js");
       const subscription = await registration.pushManager.getSubscription();
       if (!cancelled) {
         setSupported(true);
@@ -91,7 +90,7 @@ export function PushSettings() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-semibold">浏览器推送</h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="text-muted-foreground mt-1 text-sm">
             在所有已授权设备接收互动通知。
           </p>
         </div>
@@ -99,13 +98,13 @@ export function PushSettings() {
           type="button"
           disabled={!supported || busy}
           onClick={() => void toggle()}
-          className="rounded-md border px-3 py-1.5 text-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          className="hover:bg-muted rounded-md border px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
         >
           {busy ? "处理中…" : enabled ? "关闭推送" : "开启推送"}
         </button>
       </div>
       {message ? (
-        <p className="mt-3 text-sm text-red-700" role="alert">
+        <p className="text-destructive mt-3 text-sm" role="alert">
           {message}
         </p>
       ) : null}
