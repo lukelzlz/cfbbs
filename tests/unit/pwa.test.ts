@@ -6,6 +6,33 @@ import { loader as manifestLoader } from "@/routes/manifest[.]webmanifest";
 import Offline from "@/routes/offline";
 import { loader as serviceWorkerLoader } from "@/routes/sw";
 
+async function serviceWorkerBody() {
+  const response = serviceWorkerLoader();
+  expect(response.headers.get("content-type")).toBe(
+    "application/javascript; charset=utf-8",
+  );
+  return response.text();
+}
+
+// Slice the fetch listener into its navigate branch so assertions cannot be
+// satisfied by unrelated code elsewhere in the script (a cache-first navigation
+// branch keeps the `request.mode === "navigate"` check but adds caches.match).
+function navigateBranch(body: string) {
+  const start = body.indexOf('request.mode === "navigate"');
+  const end = body.indexOf('startsWith("/assets/")');
+  expect(start).toBeGreaterThan(-1);
+  expect(end).toBeGreaterThan(start);
+  return body.slice(start, end);
+}
+
+function installBranch(body: string) {
+  const start = body.indexOf('addEventListener("install"');
+  const end = body.indexOf('addEventListener("activate"');
+  expect(start).toBeGreaterThan(-1);
+  expect(end).toBeGreaterThan(start);
+  return body.slice(start, end);
+}
+
 describe("PWA manifest", () => {
   it("serves the required fields and icons", async () => {
     const response = manifestLoader();
@@ -46,24 +73,51 @@ describe("PWA manifest", () => {
 });
 
 describe("service worker", () => {
-  it("reuses push handling and routes navigations through the offline fallback", async () => {
-    const response = serviceWorkerLoader();
-    expect(response.headers.get("content-type")).toBe(
-      "application/javascript; charset=utf-8",
-    );
-    const body = await response.text();
+  it("reuses push handling and keeps shared lifecycle hooks", async () => {
+    const body = await serviceWorkerBody();
     expect(body).toContain('importScripts("/push-sw.js")');
     expect(body).toContain('request.mode === "navigate"');
     expect(body).toContain('startsWith("/assets/")');
     expect(body).toContain("self.skipWaiting()");
     expect(body).toContain("self.clients.claim()");
   });
+
+  it("serves navigations network-first and never caches them", async () => {
+    const branch = navigateBranch(await serviceWorkerBody());
+    // Network first: the live response is what navigations get.
+    expect(branch).toContain("fetch(request)");
+    // ...and the cached response is only the offline shell fallback.
+    expect(branch).not.toContain("caches.match(request)");
+    expect(branch).not.toContain("cache.put");
+    expect(branch).toContain("caches");
+    expect(branch).toContain("match(OFFLINE_URL)");
+  });
+
+  it("precaches an anonymous offline shell with credentials omitted", async () => {
+    const body = await serviceWorkerBody();
+    const branch = installBranch(body);
+    // cache.add("/offline") would carry cookies and persist the SSR session.
+    expect(branch).not.toContain("cache.add(");
+    expect(branch).toContain('fetch(OFFLINE_URL, { credentials: "omit" })');
+    expect(branch).toContain("cache.put(OFFLINE_URL, response)");
+  });
+
+  it("uses versioned cache names that tear down older caches", async () => {
+    const body = await serviceWorkerBody();
+    expect(body).toContain('const CACHE_NAME = "cfbbs-shell-v2"');
+    expect(body).toContain('const ASSETS_CACHE = "cfbbs-assets-v2"');
+    expect(body).toContain("caches.delete(key)");
+  });
 });
 
 describe("offline route", () => {
-  it("renders a static offline notice with retry", () => {
+  it("renders a self-contained offline notice with retry", () => {
     const html = renderToStaticMarkup(createElement(Offline));
     expect(html).toContain("离线了");
     expect(html).toContain("重试");
+    // No dependency on the app stylesheet bundle: all styles are inline.
+    expect(html).toContain("<style>");
+    expect(html).not.toContain("brand__mark");
+    expect(html).not.toContain("primary-button");
   });
 });
