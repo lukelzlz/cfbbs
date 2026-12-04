@@ -2,7 +2,7 @@ import Bell from "lucide-react/dist/esm/icons/bell.mjs";
 import Menu from "lucide-react/dist/esm/icons/menu.mjs";
 import PenLine from "lucide-react/dist/esm/icons/pen-line.mjs";
 import Search from "lucide-react/dist/esm/icons/search.mjs";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Form, Link, useLocation, useMatches } from "react-router";
 import {
   getMessage,
@@ -67,6 +67,29 @@ export function AppShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [locale, setLocale] = useState<Locale>(initialLocale);
   const [theme, setTheme] = useState<Theme>(initialTheme);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const mobilePanelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setMobileOpen(false);
+      menuButtonRef.current?.focus();
+    };
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (mobilePanelRef.current?.contains(target)) return;
+      if (menuButtonRef.current?.contains(target)) return;
+      setMobileOpen(false);
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    return () => {
+      document.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+    };
+  }, [mobileOpen]);
   useEffect(() => {
     localStorage.setItem("cfbbs.locale", locale);
     document.cookie = `cfbbs.locale=${encodeURIComponent(locale)}; Path=/; Max-Age=31536000; SameSite=Lax`;
@@ -124,10 +147,12 @@ export function AppShell({
 
           <div className="app-header__actions">
             <button
+              ref={menuButtonRef}
               className="icon-button app-mobile-menu"
               type="button"
-              aria-label="打开导航"
+              aria-label={mobileOpen ? t("closeNav") : t("openNav")}
               aria-expanded={mobileOpen}
+              aria-controls="app-mobile-panel"
               onClick={() => setMobileOpen((value) => !value)}
             >
               <Menu aria-hidden="true" />
@@ -163,14 +188,14 @@ export function AppShell({
                   <span className="user-menu__name">{handle}</span>
                 </Link>
                 <Link className="text-button" to="/settings/security">
-                  安全
+                  {t("security")}
                 </Link>
                 <Link className="text-button" to="/settings/notifications">
                   {t("notifications")}
                 </Link>
                 <Form method="post" action="/auth/logout">
                   <button className="text-button" type="submit">
-                    退出
+                    {t("signOut")}
                   </button>
                 </Form>
                 <Link
@@ -178,13 +203,13 @@ export function AppShell({
                   to={publishHref}
                 >
                   <PenLine aria-hidden="true" />
-                  发帖
+                  {t("compose")}
                 </Link>
               </>
             ) : (
               <>
                 <Link className="text-button app-sign-in" to="/auth/login">
-                  登录
+                  {t("signIn")}
                 </Link>
                 <Link
                   className="primary-button primary-button--small"
@@ -226,7 +251,11 @@ export function AppShell({
         </div>
       </header>
       {mobileOpen ? (
-        <div className="app-mobile-panel">
+        <div
+          className="app-mobile-panel"
+          id="app-mobile-panel"
+          ref={mobilePanelRef}
+        >
           <nav className="app-mobile-panel__nav" aria-label="移动端导航">
             <Link
               aria-current={isActive("/") ? "page" : undefined}
@@ -258,16 +287,16 @@ export function AppShell({
                   onClick={() => setMobileOpen(false)}
                   to={`/users/${handle}`}
                 >
-                  我的主页
+                  {t("myProfile")}
                 </Link>
                 <Link
                   onClick={() => setMobileOpen(false)}
                   to="/settings/security"
                 >
-                  安全
+                  {t("security")}
                 </Link>
                 <Form method="post" action="/auth/logout">
-                  <button type="submit">退出</button>
+                  <button type="submit">{t("signOut")}</button>
                 </Form>
               </>
             ) : null}
