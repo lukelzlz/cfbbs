@@ -1002,14 +1002,8 @@ main:not(.forum-page) {
 }
 
 main:not(.forum-page) h1 {
-  color: var(--foreground);
   font-weight: 720;
   letter-spacing: -0.03em;
-}
-
-main:not(.forum-page) h2,
-main:not(.forum-page) h3 {
-  color: var(--foreground);
 }
 
 main:not(.forum-page) input,
@@ -1029,10 +1023,14 @@ main:not(.forum-page) [type="submit"] {
     transform 140ms ease;
 }
 
-main:not(.forum-page) .rounded-lg.border,
-main:not(.forum-page) .rounded-md.border {
-  border-color: var(--border);
-  box-shadow: var(--shadow-soft);
+/* `.rounded-*.border` keeps its soft shadow, but the rule must live in `base`:
+   unlayered it outranked every `border-*`/`shadow-*` utility. The default
+   border color now comes from `.border` in this same layer (see below). */
+@layer base {
+  main:not(.forum-page) .rounded-lg.border,
+  main:not(.forum-page) .rounded-md.border {
+    box-shadow: var(--shadow-soft);
+  }
 }
 
 main:not(.forum-page) .prose {
@@ -1135,12 +1133,9 @@ main:not(.forum-page) .prose {
   caret-color: var(--primary);
 }
 
-/* `.rounded-*.border` must NOT pin a background here: unlayered rules beat
-   `@layer utilities`, so `bg-muted` on a bordered card would never apply. */
-:root[data-theme="dark"] main:not(.forum-page) .rounded-lg.border,
-:root[data-theme="dark"] main:not(.forum-page) .rounded-md.border {
-  border-color: var(--border);
-}
+/* `.rounded-*.border` no longer pins a border color here: its default comes
+   from `.border` in `@layer base`, so `border-*` utilities apply in every
+   theme (including the dark/system branches below). */
 
 :root[data-theme="dark"] .bg-white {
   background-color: var(--card) !important;
@@ -1163,11 +1158,6 @@ main:not(.forum-page) .prose {
     background: var(--background);
     color: var(--foreground);
     caret-color: var(--primary);
-  }
-
-  :root[data-theme="system"] main:not(.forum-page) .rounded-lg.border,
-  :root[data-theme="system"] main:not(.forum-page) .rounded-md.border {
-    border-color: var(--border);
   }
 
   :root[data-theme="system"] .bg-white {
