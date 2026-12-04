@@ -71,7 +71,7 @@ export default function NotificationSettings({
   return (
     <main className="mx-auto max-w-2xl px-6 py-12">
       <h1 className="text-3xl font-semibold tracking-tight">通知设置</h1>
-      <p className="mt-2 text-sm text-slate-500">
+      <p className="text-muted-foreground mt-2 text-sm">
         Web Push 需要在浏览器中主动授权；安全验证和密码邮件不受此设置影响。
       </p>
       <div className="mt-6">
@@ -118,7 +118,7 @@ export default function NotificationSettings({
           />{" "}
           已订阅主题更新
         </label>
-        <button className="w-fit rounded-md border px-3 py-1.5 text-sm hover:bg-slate-50">
+        <button className="hover:bg-muted w-fit rounded-md border px-3 py-1.5 text-sm">
           保存设置
         </button>
       </Form>
@@ -131,7 +131,7 @@ export default function NotificationSettings({
               className="flex flex-wrap items-center justify-between gap-3 py-4"
             >
               <Link
-                className="font-medium hover:text-blue-700"
+                className="hover:text-link-hover font-medium"
                 to={`/threads/${subscription.threadId}`}
               >
                 {subscription.threadTitle}
@@ -152,7 +152,7 @@ export default function NotificationSettings({
                   <option value="mentions">仅被提及时</option>
                   <option value="none">取消订阅</option>
                 </select>
-                <button className="text-slate-600 hover:text-slate-950">
+                <button className="text-muted-foreground hover:text-foreground">
                   保存
                 </button>
               </Form>
@@ -160,7 +160,7 @@ export default function NotificationSettings({
           ))}
         </ul>
       ) : (
-        <p className="mt-4 text-sm text-slate-500">暂无主题订阅。</p>
+        <p className="text-muted-foreground mt-4 text-sm">暂无主题订阅。</p>
       )}
     </main>
   );
