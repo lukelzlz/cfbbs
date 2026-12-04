@@ -1,5 +1,7 @@
 import { createRequestHandler } from "react-router";
 
+import { applySecurityHeaders } from "@/modules/security/headers";
+
 import { createWorkerFederation } from "@/modules/federation/server";
 import { handlePublicActorCollectionActivity } from "@/modules/federation/collections";
 import { handlePublicNoteActivity } from "@/modules/federation/object";
@@ -93,44 +95,52 @@ async function recordTestInboundRequest(env: Env, request: Request) {
   console.log("CFBBS inbound ActivityPub request", metadata);
 }
 
+async function handleRequest(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+): Promise<Response> {
+  await recordTestInboundRequest(env, request);
+  const mediaResponse = await handleMediaHttp(request, env);
+  if (mediaResponse) return mediaResponse;
+
+  const collectionResponse = await handlePublicActorCollectionActivity(
+    request,
+    env.DB,
+    env.APP_ORIGIN,
+  );
+  if (collectionResponse) return collectionResponse;
+
+  const noteResponse = await handlePublicNoteActivity(
+    request,
+    env.DB,
+    env.APP_ORIGIN,
+  );
+  if (noteResponse) return noteResponse;
+
+  const federation = await createWorkerFederation(env);
+  try {
+    const response = await federation.fetch(request, {
+      contextData: env,
+      onNotFound: (unmatchedRequest) =>
+        requestHandler(unmatchedRequest, {
+          cloudflare: { env, ctx },
+        }),
+      onNotAcceptable: (unacceptableRequest) =>
+        requestHandler(unacceptableRequest, {
+          cloudflare: { env, ctx },
+        }),
+    });
+    return preventCloudflareHtmlMutation(response);
+  } catch (error) {
+    ctx.waitUntil(recordTestFederationFailure(env, error));
+    throw error;
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
-    await recordTestInboundRequest(env, request);
-    const mediaResponse = await handleMediaHttp(request, env);
-    if (mediaResponse) return mediaResponse;
-
-    const collectionResponse = await handlePublicActorCollectionActivity(
-      request,
-      env.DB,
-      env.APP_ORIGIN,
-    );
-    if (collectionResponse) return collectionResponse;
-
-    const noteResponse = await handlePublicNoteActivity(
-      request,
-      env.DB,
-      env.APP_ORIGIN,
-    );
-    if (noteResponse) return noteResponse;
-
-    const federation = await createWorkerFederation(env);
-    try {
-      const response = await federation.fetch(request, {
-        contextData: env,
-        onNotFound: (unmatchedRequest) =>
-          requestHandler(unmatchedRequest, {
-            cloudflare: { env, ctx },
-          }),
-        onNotAcceptable: (unacceptableRequest) =>
-          requestHandler(unacceptableRequest, {
-            cloudflare: { env, ctx },
-          }),
-      });
-      return preventCloudflareHtmlMutation(response);
-    } catch (error) {
-      ctx.waitUntil(recordTestFederationFailure(env, error));
-      throw error;
-    }
+    return applySecurityHeaders(await handleRequest(request, env, ctx));
   },
   async queue(batch, env) {
     await processFederationQueue(batch, env);
