@@ -12,7 +12,7 @@ import { toggleOutboundLike } from "@/modules/federation/likes";
 import { requireVerifiedSession } from "@/modules/identity/auth.server";
 import {
   consumeWriteLimit,
-  rateLimitResponse,
+  rateLimitRedirect,
   rateLimitRules,
 } from "@/modules/rate-limit.server";
 
@@ -68,7 +68,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
     scope: "interaction",
     rule: rateLimitRules.interaction,
   });
-  if (!limited.allowed) return rateLimitResponse(limited.retryAfter);
+  if (!limited.allowed) return rateLimitRedirect(request, limited.retryAfter);
 
   const post = await loadLikeablePost(
     context.cloudflare.env.DB,

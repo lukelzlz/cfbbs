@@ -14,10 +14,10 @@ import {
 import { MediaGallery } from "./media-gallery";
 
 type MarkdownPreviewResponse =
-  { ok: true; html: string } | { ok: false; message: string };
+  { ok: true; html: string } | { ok: false; message?: string; error?: string };
 type MediaUploadResponse =
   | { ok: true; media: MediaAttachmentView }
-  | { ok: false; code?: string; message?: string };
+  | { ok: false; code?: string; message?: string; error?: string };
 
 export function MarkdownEditor({
   defaultValue = "",
@@ -59,7 +59,9 @@ export function MarkdownEditor({
   });
   const preview = useFetcher<MarkdownPreviewResponse>();
   const previewError =
-    preview.data && !preview.data.ok ? preview.data.message : null;
+    preview.data && !preview.data.ok
+      ? (preview.data.message ?? preview.data.error ?? null)
+      : null;
   const previewHtml =
     preview.data && preview.data.ok ? preview.data.html : null;
 
@@ -203,8 +205,8 @@ export function MarkdownEditor({
           return;
         }
         const message =
-          payload && !payload.ok && payload.message
-            ? payload.message
+          payload && !payload.ok && (payload.message ?? payload.error)
+            ? (payload.message ?? payload.error)
             : xhr.status === 401
               ? "请先登录后再上传附件。"
               : xhr.status === 403

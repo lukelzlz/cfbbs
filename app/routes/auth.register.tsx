@@ -24,10 +24,13 @@ export async function action({ request, context }: Route.ActionArgs) {
   const payload = (await response.json()) as {
     user?: { username?: string };
     message?: string;
+    error?: string;
   };
   if (!response.ok || !payload.user?.username)
     return data(
-      { error: payload.message ?? "注册失败，请稍后重试。" },
+      {
+        error: payload.message ?? payload.error ?? "注册失败，请稍后重试。",
+      },
       { status: response.status },
     );
   const setCookie = response.headers.get("set-cookie") ?? "";

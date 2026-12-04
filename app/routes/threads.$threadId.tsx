@@ -5,6 +5,7 @@ import {
   redirect,
   useActionData,
   useNavigation,
+  useSearchParams,
 } from "react-router";
 import { useState } from "react";
 
@@ -343,6 +344,8 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
   } | null>(null);
   const [submissionId] = useState(() => crypto.randomUUID());
   const navigation = useNavigation();
+  const [searchParams] = useSearchParams();
+  const notice = searchParams.get("error");
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
       <p className="text-sm text-slate-500">
@@ -356,6 +359,14 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">
         {thread.title}
       </h1>
+      {notice ? (
+        <p
+          role="alert"
+          className="mt-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          {notice}
+        </p>
+      ) : null}
       {thread.isLocked ? (
         <p className="mt-3 text-sm text-amber-700">本主题已锁定。</p>
       ) : null}

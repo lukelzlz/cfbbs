@@ -1,3 +1,5 @@
+import { redirect } from "react-router";
+
 export type RateLimitRule = {
   name: string;
   limit: number;
@@ -121,9 +123,37 @@ export async function consumeWriteLimit(
   });
 }
 
+export const rateLimitedMessage = "请求过于频繁，请稍后再试。";
+
 export function rateLimitResponse(retryAfter = 60) {
   return Response.json(
-    { ok: false, code: "RATE_LIMITED", message: "请求过于频繁，请稍后再试。" },
+    { ok: false, code: "RATE_LIMITED", error: rateLimitedMessage },
     { status: 429, headers: { "retry-after": String(retryAfter) } },
   );
+}
+
+/**
+ * A form post cannot render a 429 body: React Router would navigate to this
+ * action-only route and show nothing. Send the caller back to the page the
+ * form lived on, with the reason in the same `error` field the pages already
+ * render for their own action errors.
+ */
+export function rateLimitRedirect(request: Request, retryAfter: number) {
+  const current = new URL(request.url);
+  let target = "/";
+  const referer = request.headers.get("referer");
+  if (referer) {
+    try {
+      const from = new URL(referer);
+      if (from.origin === current.origin)
+        target = `${from.pathname}${from.search}`;
+    } catch {
+      // A malformed referer just falls back to the home page.
+    }
+  }
+  const url = new URL(target, current.origin);
+  url.searchParams.set("error", rateLimitedMessage);
+  return redirect(`${url.pathname}${url.search}`, {
+    headers: { "retry-after": String(retryAfter) },
+  });
 }

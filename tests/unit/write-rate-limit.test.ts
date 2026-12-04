@@ -17,12 +17,18 @@ vi.mock("better-auth", async (importOriginal) => {
   };
 });
 
+import { action as boostAction } from "@/routes/posts.$postId.boost";
+import { action as likeAction } from "@/routes/posts.$postId.like";
+import { action as reactAction } from "@/routes/posts.$postId.react";
+import { action as reportAction } from "@/routes/posts.$postId.report";
+import { action as followAction } from "@/routes/users.$handle.follow";
 import {
   consumeWriteLimit,
+  rateLimitedMessage,
+  rateLimitRedirect,
   rateLimitResponse,
   rateLimitRules,
 } from "@/modules/rate-limit.server";
-import { action as reportAction } from "@/routes/posts.$postId.report";
 
 type Call = { sql: string; params: unknown[] };
 
@@ -161,7 +167,7 @@ describe("consumeWriteLimit", () => {
 });
 
 describe("rateLimitResponse", () => {
-  it("answers 429 with a readable message and retry-after", async () => {
+  it("answers 429 with a readable error and retry-after", async () => {
     const response = rateLimitResponse(120);
 
     expect(response.status).toBe(429);
@@ -169,8 +175,56 @@ describe("rateLimitResponse", () => {
     await expect(response.json()).resolves.toEqual({
       ok: false,
       code: "RATE_LIMITED",
-      message: "请求过于频繁，请稍后再试。",
+      error: rateLimitedMessage,
     });
+  });
+});
+
+describe("rateLimitRedirect", () => {
+  function location(response: Response) {
+    const target = new URL(
+      response.headers.get("location") ?? "",
+      "https://bbs.example",
+    );
+    return { path: target.pathname, error: target.searchParams.get("error") };
+  }
+
+  it("sends the caller back to the page the form was on", () => {
+    const response = rateLimitRedirect(
+      new Request("https://bbs.example/posts/post-1/like", {
+        method: "POST",
+        headers: { referer: "https://bbs.example/threads/thread-1?cursor=abc" },
+      }),
+      90,
+    );
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("retry-after")).toBe("90");
+    expect(location(response)).toEqual({
+      path: "/threads/thread-1",
+      error: rateLimitedMessage,
+    });
+  });
+
+  it("refuses to bounce to another origin", () => {
+    const response = rateLimitRedirect(
+      new Request("https://bbs.example/posts/post-1/like", {
+        method: "POST",
+        headers: { referer: "https://evil.example/phishing" },
+      }),
+      60,
+    );
+
+    expect(location(response).path).toBe("/");
+  });
+
+  it("falls back to the home page without a referer", () => {
+    const response = rateLimitRedirect(
+      new Request("https://bbs.example/posts/post-1/like", { method: "POST" }),
+      60,
+    );
+
+    expect(location(response).path).toBe("/");
   });
 });
 
@@ -189,60 +243,122 @@ describe("write rules", () => {
   });
 });
 
-describe("report action", () => {
-  function context(limitExceeded: boolean) {
-    const calls: Call[] = [];
-    return {
-      calls,
-      cloudflare: {
-        env: {
-          DB: {
-            prepare(sql: string) {
-              return {
-                bind(...params: unknown[]) {
-                  calls.push({ sql, params });
-                  return {
-                    first: async () => {
-                      if (sql.includes("FROM user"))
-                        return { status: "active", emailVerified: 1 };
-                      if (sql.includes("INSERT INTO rate_limits"))
-                        return limitExceeded ? null : { count: 1 };
-                      throw new Error(`unexpected query: ${sql}`);
-                    },
-                    run: async () => ({ meta: { changes: 0 } }),
-                  };
-                },
-              };
-            },
+/**
+ * The auth lookup and the rate-limit upsert are the only queries an over-limit
+ * caller may trigger: any other statement means the route got past the gate.
+ */
+function overLimitContext() {
+  const calls: Call[] = [];
+  return {
+    calls,
+    cloudflare: {
+      env: {
+        DB: {
+          prepare(sql: string) {
+            return {
+              bind(...params: unknown[]) {
+                calls.push({ sql, params });
+                return {
+                  first: async () => {
+                    if (sql.includes("FROM user"))
+                      return { status: "active", emailVerified: 1 };
+                    if (sql.includes("INSERT INTO rate_limits")) return null;
+                    throw new Error(`unexpected query after the limit: ${sql}`);
+                  },
+                  run: async () => ({ meta: { changes: 0 } }),
+                };
+              },
+            };
           },
-          APP_ORIGIN: "https://bbs.example",
-          BETTER_AUTH_SECRET: "test-secret",
         },
+        APP_ORIGIN: "https://bbs.example",
+        BETTER_AUTH_SECRET: "test-secret",
       },
-    } as never;
-  }
+    },
+  } as never;
+}
 
-  it("returns 429 before touching the post when the caller is over the limit", async () => {
-    provider.getSession.mockResolvedValue({
-      user: { id: "user-1", email: "user@example.test", emailVerified: true },
-      session: { id: "session-1", userId: "user-1" },
-    });
-    const env = context(true);
+function signedInUser() {
+  provider.getSession.mockResolvedValue({
+    user: { id: "user-1", email: "user@example.test", emailVerified: true },
+    session: { id: "session-1", userId: "user-1" },
+  });
+}
 
-    const response = await reportAction({
-      params: { postId: "post-1" },
-      request: writeRequest(),
+function writeRequestFrom(page: string) {
+  return new Request("https://bbs.example/write", {
+    method: "POST",
+    headers: { referer: `https://bbs.example${page}` },
+    body: new FormData(),
+  });
+}
+
+const rateLimitedRoutes = [
+  {
+    name: "like",
+    action: likeAction,
+    params: { postId: "post-1" },
+    page: "/threads/thread-1#post-post-1",
+    expectedPath: "/threads/thread-1",
+    scope: "interaction",
+  },
+  {
+    name: "react",
+    action: reactAction,
+    params: { postId: "post-1" },
+    page: "/threads/thread-1#post-post-1",
+    expectedPath: "/threads/thread-1",
+    scope: "interaction",
+  },
+  {
+    name: "boost",
+    action: boostAction,
+    params: { postId: "post-1" },
+    page: "/threads/thread-1#post-post-1",
+    expectedPath: "/threads/thread-1",
+    scope: "interaction",
+  },
+  {
+    name: "follow",
+    action: followAction,
+    params: { handle: "bob" },
+    page: "/users/bob",
+    expectedPath: "/users/bob",
+    scope: "interaction",
+  },
+  {
+    name: "report",
+    action: reportAction,
+    params: { postId: "post-1" },
+    page: "/threads/thread-1#post-post-1",
+    expectedPath: "/threads/thread-1",
+    scope: "report",
+  },
+] as const;
+
+describe.each(rateLimitedRoutes)("$name action", (route) => {
+  it("bounces an over-limit caller back with a readable notice", async () => {
+    signedInUser();
+    const env = overLimitContext();
+
+    const response = (await route.action({
+      params: route.params,
+      request: writeRequestFrom(route.page),
       context: env,
-    });
+    })) as Response;
 
-    expect(response.status).toBe(429);
-    const retryAfter = Number(response.headers.get("retry-after"));
-    expect(retryAfter).toBeGreaterThan(0);
-    expect(retryAfter).toBeLessThanOrEqual(rateLimitRules.report.windowSeconds);
-    await expect(response.json()).resolves.toMatchObject({
-      code: "RATE_LIMITED",
-      message: "请求过于频繁，请稍后再试。",
-    });
-    expect((env as unknown as { calls: Call[] }).calls).toHaveLength(2);
+    expect(response.status).toBe(302);
+    const target = new URL(
+      response.headers.get("location") ?? "",
+      "https://bbs.example",
+    );
+    expect(target.pathname).toBe(route.expectedPath);
+    expect(target.searchParams.get("error")).toBe(rateLimitedMessage);
+    expect(Number(response.headers.get("retry-after"))).toBeGreaterThan(0);
+
+    const calls = (env as unknown as { calls: Call[] }).calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[1].params[0]).toBe(route.scope);
+    expect(calls[1].params[1]).toBe("user-1");
   });
 });

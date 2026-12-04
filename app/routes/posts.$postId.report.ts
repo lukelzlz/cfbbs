@@ -10,7 +10,7 @@ import { createReport } from "@/modules/moderation/reports";
 import { requireVerifiedSession } from "@/modules/identity/auth.server";
 import {
   consumeWriteLimit,
-  rateLimitResponse,
+  rateLimitRedirect,
   rateLimitRules,
 } from "@/modules/rate-limit.server";
 
@@ -46,7 +46,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
     scope: "report",
     rule: rateLimitRules.report,
   });
-  if (!limited.allowed) return rateLimitResponse(limited.retryAfter);
+  if (!limited.allowed) return rateLimitRedirect(request, limited.retryAfter);
   const post = await loadReportablePost(
     context.cloudflare.env.DB,
     params.postId ?? "",
