@@ -181,7 +181,7 @@ describe("batch reaction summaries", () => {
 });
 
 describe("batch quote uris", () => {
-  it("keeps the first quote per post, matching the old LIMIT 1 behaviour", async () => {
+  it("keeps the earliest quote per post in a deterministic order", async () => {
     const { database, calls } = fakeDatabase((sql) => {
       if (sql.includes("FROM post_quotes")) {
         return [
@@ -197,7 +197,9 @@ describe("batch quote uris", () => {
     expect(quotes.get("post-1")).toBe("https://remote.example/first");
     expect(quotes.get("post-2")).toBe("https://remote.example/third");
     expect(calls).toHaveLength(1);
-    expect(calls[0].sql).toContain("ORDER BY post_id ASC, id ASC");
+    expect(calls[0].sql).toContain(
+      "ORDER BY post_id ASC, created_at ASC, id ASC",
+    );
   });
 
   it("returns an empty map without querying for no posts", async () => {

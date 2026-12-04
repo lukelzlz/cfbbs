@@ -223,7 +223,7 @@ export async function loadQuoteUris(
   const placeholders = postIds.map(() => "?").join(", ");
   const rows = await database
     .prepare(
-      `SELECT post_id AS postId, target_uri AS targetUri FROM post_quotes WHERE post_id IN (${placeholders}) ORDER BY post_id ASC, id ASC`,
+      `SELECT post_id AS postId, target_uri AS targetUri FROM post_quotes WHERE post_id IN (${placeholders}) ORDER BY post_id ASC, created_at ASC, id ASC`,
     )
     .bind(...postIds)
     .all<{ postId: string; targetUri: string }>();
