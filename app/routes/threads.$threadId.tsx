@@ -46,7 +46,11 @@ import {
 } from "@/modules/rate-limit.server";
 import { validatePollInput } from "@/modules/forum/content";
 import { resolveQuoteTarget } from "@/modules/forum/quotes";
-import { listReactionSummary, loadPollView } from "@/modules/forum/p2";
+import {
+  listReactionSummaries,
+  loadPollViews,
+  loadQuoteUris,
+} from "@/modules/forum/p2";
 
 async function threadPageData(request: Request, env: Env, threadId: string) {
   const thread = await loadForumThread(env.DB, threadId);
@@ -126,6 +130,12 @@ async function threadPageData(request: Request, env: Env, threadId: string) {
     env.DB,
     remoteObjectUris,
   );
+  const postIds = posts.results.map((post) => post.id);
+  const [pollViews, reactionSummaries, quoteUris] = await Promise.all([
+    loadPollViews(env.DB, postIds, userId),
+    listReactionSummaries(env.DB, postIds, userId),
+    loadQuoteUris(env.DB, postIds),
+  ]);
   const postsWithAttachments = await Promise.all(
     posts.results.map(async (post) => {
       const local = (attachmentMap.get(post.id) ?? []).map((item) => ({
@@ -141,21 +151,12 @@ async function threadPageData(request: Request, env: Env, threadId: string) {
             remoteAttachmentMap.get(post.federationObjectId) ?? [],
           )
         : [];
-      const [poll, reactions, quote] = await Promise.all([
-        loadPollView(env.DB, post.id, userId),
-        listReactionSummary(env.DB, post.id, userId),
-        env.DB.prepare(
-          "SELECT target_uri AS targetUri FROM post_quotes WHERE post_id = ? LIMIT 1",
-        )
-          .bind(post.id)
-          .first<{ targetUri: string }>(),
-      ]);
       return {
         ...post,
         attachments: [...local, ...remote],
-        poll,
-        reactions,
-        quoteUri: quote?.targetUri ?? null,
+        poll: pollViews.get(post.id) ?? null,
+        reactions: reactionSummaries.get(post.id) ?? [],
+        quoteUri: quoteUris.get(post.id) ?? null,
       };
     }),
   );

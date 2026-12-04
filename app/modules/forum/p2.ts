@@ -51,6 +51,73 @@ export async function loadPollView(
   };
 }
 
+export async function loadPollViews(
+  database: D1Database,
+  postIds: readonly string[],
+  userId: string | null,
+): Promise<Map<string, PollView>> {
+  const views = new Map<string, PollView>();
+  if (postIds.length === 0) return views;
+  const placeholders = postIds.map(() => "?").join(", ");
+  const polls = await database
+    .prepare(
+      `SELECT post_id AS postId, multiple, closes_at AS closesAt FROM polls WHERE post_id IN (${placeholders})`,
+    )
+    .bind(...postIds)
+    .all<{ postId: string; multiple: number; closesAt: string | null }>();
+  if (polls.results.length === 0) return views;
+  const pollPostIds = polls.results.map((poll) => poll.postId);
+  const pollPlaceholders = pollPostIds.map(() => "?").join(", ");
+  const [optionRows, votedRows] = await Promise.all([
+    database
+      .prepare(
+        `SELECT poll_options.poll_post_id AS postId, poll_options.id, label, position, COUNT(poll_votes.user_id) AS votes
+         FROM poll_options LEFT JOIN poll_votes ON poll_votes.option_id = poll_options.id
+         WHERE poll_options.poll_post_id IN (${pollPlaceholders})
+         GROUP BY poll_options.id
+         ORDER BY poll_options.poll_post_id ASC, position ASC`,
+      )
+      .bind(...pollPostIds)
+      .all<{
+        postId: string;
+        id: string;
+        label: string;
+        position: number;
+        votes: number;
+      }>(),
+    userId
+      ? database
+          .prepare(
+            `SELECT DISTINCT poll_post_id AS postId FROM poll_votes WHERE poll_post_id IN (${pollPlaceholders}) AND user_id = ?`,
+          )
+          .bind(...pollPostIds, userId)
+          .all<{ postId: string }>()
+      : Promise.resolve({ results: [] as { postId: string }[] }),
+  ]);
+  const voted = new Set(votedRows.results.map((row) => row.postId));
+  const optionsByPost = new Map<string, PollView["options"]>();
+  for (const option of optionRows.results) {
+    const list = optionsByPost.get(option.postId) ?? [];
+    list.push({
+      id: option.id,
+      label: option.label,
+      position: option.position,
+      votes: Number(option.votes),
+    });
+    optionsByPost.set(option.postId, list);
+  }
+  for (const poll of polls.results) {
+    views.set(poll.postId, {
+      postId: poll.postId,
+      multiple: Boolean(poll.multiple),
+      closesAt: poll.closesAt,
+      hasVoted: voted.has(poll.postId),
+      options: optionsByPost.get(poll.postId) ?? [],
+    });
+  }
+  return views;
+}
+
 export async function createPoll(
   database: D1Database,
   input: {
@@ -145,28 +212,62 @@ export type ReactionSummary = {
   customEmojiUrl: string | null;
 };
 
-export async function listReactionSummary(
+export async function loadQuoteUris(
   database: D1Database,
-  postId: string,
-  actorId: string | null,
-) {
+  postIds: readonly string[],
+): Promise<Map<string, string>> {
+  const quotes = new Map<string, string>();
+  if (postIds.length === 0) return quotes;
+  // Post ids come from a page bounded at 50, so the IN() list stays well
+  // under D1's 100 bound-parameter limit.
+  const placeholders = postIds.map(() => "?").join(", ");
   const rows = await database
     .prepare(
-      "SELECT emoji, custom_emoji_url AS customEmojiUrl, COUNT(*) AS count, SUM(CASE WHEN actor_id = ? THEN 1 ELSE 0 END) AS viewerCount FROM post_reactions WHERE post_id = ? GROUP BY emoji, custom_emoji_url ORDER BY count DESC, emoji ASC",
+      `SELECT post_id AS postId, target_uri AS targetUri FROM post_quotes WHERE post_id IN (${placeholders}) ORDER BY post_id ASC, created_at ASC, id ASC`,
     )
-    .bind(actorId, postId)
+    .bind(...postIds)
+    .all<{ postId: string; targetUri: string }>();
+  for (const row of rows.results) {
+    if (!quotes.has(row.postId)) quotes.set(row.postId, row.targetUri);
+  }
+  return quotes;
+}
+
+export async function listReactionSummaries(
+  database: D1Database,
+  postIds: readonly string[],
+  actorId: string | null,
+): Promise<Map<string, ReactionSummary[]>> {
+  const summaries = new Map<string, ReactionSummary[]>();
+  if (postIds.length === 0) return summaries;
+  const placeholders = postIds.map(() => "?").join(", ");
+  const rows = await database
+    .prepare(
+      `SELECT post_id AS postId, emoji, custom_emoji_url AS customEmojiUrl, COUNT(*) AS count,
+              SUM(CASE WHEN actor_id = ? THEN 1 ELSE 0 END) AS viewerCount
+       FROM post_reactions WHERE post_id IN (${placeholders})
+       GROUP BY post_id, emoji, custom_emoji_url
+       ORDER BY post_id ASC, count DESC, emoji ASC`,
+    )
+    .bind(actorId, ...postIds)
     .all<{
+      postId: string;
       emoji: string;
       customEmojiUrl: string | null;
       count: number;
       viewerCount: number;
     }>();
-  return rows.results.map((row) => ({
-    emoji: row.emoji,
-    count: Number(row.count),
-    viewerReacted: Number(row.viewerCount) > 0,
-    customEmojiUrl: row.customEmojiUrl,
-  }));
+  for (const row of rows.results) {
+    const list = summaries.get(row.postId) ?? [];
+    list.push({
+      emoji: row.emoji,
+      count: Number(row.count),
+      viewerReacted: Number(row.viewerCount) > 0,
+      customEmojiUrl: row.customEmojiUrl,
+    });
+    summaries.set(row.postId, list);
+  }
+  return summaries;
 }
 
 export async function toggleReaction(
