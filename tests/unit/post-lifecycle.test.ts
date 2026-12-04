@@ -11,25 +11,33 @@ describe("post lifecycle contract", () => {
     expect(deleted).toHaveProperty("deletedAt");
   });
 
-  it("removes a deleted post from local search in the same lifecycle", async () => {
-    const statements: Array<{ sql: string; params: unknown[] }> = [];
+  it("soft deletes through one atomic batch in statement order", async () => {
+    const batches: Array<Array<{ sql: string; params: unknown[] }>> = [];
     const database = {
       prepare(sql: string) {
         return {
           bind(...params: unknown[]) {
-            statements.push({ sql, params });
-            return { run: async () => ({ meta: { changes: 1 } }) };
+            return { sql, params };
           },
         };
+      },
+      async batch(statements: Array<{ sql: string; params: unknown[] }>) {
+        batches.push(statements);
+        return [{ meta: { changes: 1 } }];
       },
     } as unknown as D1Database;
 
     await expect(softDeletePost(database, "post-1")).resolves.toBe(true);
-    expect(statements[0]?.sql).toContain("state = 'deleted'");
+    expect(batches).toHaveLength(1);
+    const statements = batches[0] ?? [];
+    expect(statements).toHaveLength(4);
+    expect(statements[0]?.sql).toContain("UPDATE posts SET state = 'deleted'");
+    expect(statements[0]?.params.slice(2)).toEqual(["post-1"]);
     expect(statements[1]?.sql).toContain("DELETE FROM local_posts_fts");
     expect(statements[1]?.params).toEqual(["post-1"]);
     expect(statements[2]?.sql).toContain("public_reply_count");
     expect(statements[3]?.sql).toContain("DELETE FROM post_attachments");
+    expect(statements[3]?.params).toEqual(["post-1"]);
   });
 
   it("updates a post, revision, local search index, and Update outbox event atomically", async () => {

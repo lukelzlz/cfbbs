@@ -4,7 +4,6 @@ import {
   publicPostUpdateOutboxStatements,
   type FederationPostPublication,
 } from "@/modules/federation/outbox";
-import { softDeletePostMediaLinks } from "@/modules/media";
 import { syncPostContentMetadata } from "@/modules/forum/content";
 import { createPoll } from "@/modules/forum/p2";
 import {
@@ -192,20 +191,19 @@ export async function softDeleteLocalPost(
 
 export async function softDeletePost(database: D1Database, postId: string) {
   const now = new Date().toISOString();
-  const result = await database
-    .prepare(
-      "UPDATE posts SET state = 'deleted', deleted_at = ?, updated_at = ? WHERE id = ? AND state != 'deleted'",
-    )
-    .bind(now, now, postId)
-    .run();
-  await database
-    .prepare("DELETE FROM local_posts_fts WHERE post_id = ?")
-    .bind(postId)
-    .run();
-  await preparePublicStats(
-    database,
-    refreshPostThreadPublicStats(postId, now),
-  ).run();
-  await softDeletePostMediaLinks(database, postId);
-  return result.meta.changes > 0;
+  const results = await database.batch([
+    database
+      .prepare(
+        "UPDATE posts SET state = 'deleted', deleted_at = ?, updated_at = ? WHERE id = ? AND state != 'deleted'",
+      )
+      .bind(now, now, postId),
+    database
+      .prepare("DELETE FROM local_posts_fts WHERE post_id = ?")
+      .bind(postId),
+    preparePublicStats(database, refreshPostThreadPublicStats(postId, now)),
+    database
+      .prepare("DELETE FROM post_attachments WHERE post_id = ?")
+      .bind(postId),
+  ]);
+  return results[0]?.meta.changes === 1;
 }
