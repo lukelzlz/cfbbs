@@ -3,7 +3,7 @@ import Menu from "lucide-react/dist/esm/icons/menu.mjs";
 import PenLine from "lucide-react/dist/esm/icons/pen-line.mjs";
 import Search from "lucide-react/dist/esm/icons/search.mjs";
 import { useEffect, useState } from "react";
-import { Form, Link, useLocation } from "react-router";
+import { Form, Link, useLocation, useMatches } from "react-router";
 import {
   getMessage,
   type Locale,
@@ -17,6 +17,36 @@ type Session = {
     name?: string | null;
   };
 } | null;
+
+type PublishMatchData = {
+  board?: { id?: unknown };
+  boards?: Array<{ id?: unknown; mode?: unknown }>;
+  canCreate?: unknown;
+};
+
+// 发帖没有独立路由，优先复用当前页板块或首页的 posting 板块。
+function resolvePublishHref(matches: Array<{ data?: unknown }>): string {
+  for (const match of [...matches].reverse()) {
+    const data = match.data as PublishMatchData | null | undefined;
+    if (!data || typeof data !== "object") continue;
+    if (
+      data.canCreate === true &&
+      typeof data.board?.id === "string" &&
+      data.board.id
+    ) {
+      return `/boards/${data.board.id}#create-thread`;
+    }
+    if (Array.isArray(data.boards)) {
+      const target = data.boards.find(
+        (board) => board?.mode === "posting" && typeof board.id === "string",
+      );
+      if (target && typeof target.id === "string") {
+        return `/boards/${target.id}#create-thread`;
+      }
+    }
+  }
+  return "/";
+}
 
 export function AppShell({
   children,
@@ -32,6 +62,8 @@ export function AppShell({
   initialTheme?: Theme;
 }) {
   const location = useLocation();
+  const matches = useMatches();
+  const publishHref = resolvePublishHref(matches);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [locale, setLocale] = useState<Locale>(initialLocale);
   const [theme, setTheme] = useState<Theme>(initialTheme);
@@ -100,7 +132,11 @@ export function AppShell({
             >
               <Menu aria-hidden="true" />
             </button>
-            <Link className="icon-button" to="/search" aria-label="搜索">
+            <Link
+              className="icon-button app-header__search"
+              to="/search"
+              aria-label="搜索"
+            >
               <Search aria-hidden="true" />
             </Link>
             {session ? (
@@ -137,6 +173,13 @@ export function AppShell({
                     退出
                   </button>
                 </Form>
+                <Link
+                  className="primary-button primary-button--small app-header__compose"
+                  to={publishHref}
+                >
+                  <PenLine aria-hidden="true" />
+                  发帖
+                </Link>
               </>
             ) : (
               <>
@@ -183,45 +226,106 @@ export function AppShell({
         </div>
       </header>
       {mobileOpen ? (
-        <nav className="app-mobile-panel" aria-label="移动端导航">
-          <Link
-            aria-current={isActive("/") ? "page" : undefined}
-            onClick={() => setMobileOpen(false)}
-            to="/"
+        <div className="app-mobile-panel">
+          <nav className="app-mobile-panel__nav" aria-label="移动端导航">
+            <Link
+              aria-current={isActive("/") ? "page" : undefined}
+              onClick={() => setMobileOpen(false)}
+              to="/"
+            >
+              {t("home")}
+            </Link>
+            <Link
+              aria-current={isActive("/following") ? "page" : undefined}
+              onClick={() => setMobileOpen(false)}
+              to="/following"
+            >
+              {t("following")}
+            </Link>
+            <Link
+              aria-current={isActive("/search") ? "page" : undefined}
+              onClick={() => setMobileOpen(false)}
+              to="/search"
+            >
+              {t("search")}
+            </Link>
+            <Link onClick={() => setMobileOpen(false)} to="/notifications">
+              {t("notifications")}
+            </Link>
+            {session ? (
+              <>
+                <Link
+                  onClick={() => setMobileOpen(false)}
+                  to={`/users/${handle}`}
+                >
+                  我的主页
+                </Link>
+                <Link
+                  onClick={() => setMobileOpen(false)}
+                  to="/settings/security"
+                >
+                  安全
+                </Link>
+                <Form method="post" action="/auth/logout">
+                  <button type="submit">退出</button>
+                </Form>
+              </>
+            ) : null}
+          </nav>
+          <div
+            className="app-mobile-panel__section"
+            role="group"
+            aria-label={t("language")}
           >
-            {t("home")}
-          </Link>
-          <Link
-            aria-current={isActive("/following") ? "page" : undefined}
-            onClick={() => setMobileOpen(false)}
-            to="/following"
+            <p className="app-mobile-panel__heading">{t("language")}</p>
+            <button
+              type="button"
+              aria-pressed={locale === "zh-CN"}
+              onClick={() => setLocale("zh-CN")}
+            >
+              <span>中文</span>
+              <span className="app-mobile-panel__check" aria-hidden="true">
+                {locale === "zh-CN" ? "✓" : ""}
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={locale === "en-US"}
+              onClick={() => setLocale("en-US")}
+            >
+              <span>English</span>
+              <span className="app-mobile-panel__check" aria-hidden="true">
+                {locale === "en-US" ? "✓" : ""}
+              </span>
+            </button>
+          </div>
+          <div
+            className="app-mobile-panel__section"
+            role="group"
+            aria-label={t("theme")}
           >
-            {t("following")}
-          </Link>
-          <Link
-            aria-current={isActive("/search") ? "page" : undefined}
-            onClick={() => setMobileOpen(false)}
-            to="/search"
-          >
-            {t("search")}
-          </Link>
-          <Link onClick={() => setMobileOpen(false)} to="/notifications">
-            {t("notifications")}
-          </Link>
-          {session ? (
-            <>
-              <Link
-                onClick={() => setMobileOpen(false)}
-                to="/settings/security"
+            <p className="app-mobile-panel__heading">{t("theme")}</p>
+            {(
+              [
+                ["system", t("system")],
+                ["light", t("light")],
+                ["dark", t("dark")],
+              ] as Array<[Theme, string]>
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={theme === value}
+                onClick={() => setTheme(value)}
               >
-                安全
-              </Link>
-              <Form method="post" action="/auth/logout">
-                <button type="submit">退出</button>
-              </Form>
-            </>
-          ) : null}
-        </nav>
+                <span>{label}</span>
+                <span className="app-mobile-panel__check" aria-hidden="true">
+                  {theme === value ? "✓" : ""}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
       ) : null}
       <div className="app-shell__body">{children}</div>
     </div>
