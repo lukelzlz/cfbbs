@@ -526,7 +526,7 @@ describe("Fedify inbox gateway", () => {
     await processInboundCreate(inboxContext(database), create);
 
     expect(batches).toHaveLength(1);
-    expect(batches[0]).toHaveLength(3);
+    expect(batches[0]).toHaveLength(4);
     expect(
       statements.some(
         (statement) =>
@@ -564,7 +564,7 @@ describe("Fedify inbox gateway", () => {
     await processInboundUpdate(inboxContext(database), update);
 
     expect(batches).toHaveLength(1);
-    expect(batches[0]).toHaveLength(3);
+    expect(batches[0]).toHaveLength(4);
     expect(
       statements.some((statement) =>
         statement.sql.includes("ON CONFLICT(federation_object_id) DO UPDATE"),
@@ -590,7 +590,7 @@ describe("Fedify inbox gateway", () => {
     await processInboundDelete(inboxContext(database), activity);
 
     expect(batches).toHaveLength(1);
-    expect(batches[0]).toHaveLength(3);
+    expect(batches[0]).toHaveLength(4);
     expect(
       statements.some((statement) =>
         statement.sql.includes("UPDATE federation_objects SET deleted_at"),

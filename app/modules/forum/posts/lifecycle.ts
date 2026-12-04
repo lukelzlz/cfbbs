@@ -7,6 +7,11 @@ import {
 import { softDeletePostMediaLinks } from "@/modules/media";
 import { syncPostContentMetadata } from "@/modules/forum/content";
 import { createPoll } from "@/modules/forum/p2";
+import {
+  preparePublicStats,
+  refreshPostThreadPublicStats,
+  refreshThreadPublicStats,
+} from "@/modules/forum/threads/public-stats";
 
 export type MutableForumPost = {
   id: string;
@@ -176,6 +181,7 @@ export async function softDeleteLocalPost(
         "UPDATE threads SET post_count = CASE WHEN post_count > 0 THEN post_count - 1 ELSE 0 END, updated_at = ? WHERE id = ?",
       )
       .bind(now, input.threadId),
+    preparePublicStats(database, refreshThreadPublicStats(input.threadId, now)),
     database
       .prepare("DELETE FROM post_attachments WHERE post_id = ?")
       .bind(input.postId),
@@ -196,6 +202,10 @@ export async function softDeletePost(database: D1Database, postId: string) {
     .prepare("DELETE FROM local_posts_fts WHERE post_id = ?")
     .bind(postId)
     .run();
+  await preparePublicStats(
+    database,
+    refreshPostThreadPublicStats(postId, now),
+  ).run();
   await softDeletePostMediaLinks(database, postId);
   return result.meta.changes > 0;
 }

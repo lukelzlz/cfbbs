@@ -165,7 +165,7 @@ describe("public post federation publication", () => {
     });
 
     expect(batches).toHaveLength(1);
-    expect(batches[0]).toHaveLength(6);
+    expect(batches[0]).toHaveLength(7);
     const outbox = batches[0].find((statement) =>
       statement.sql.includes("INSERT INTO federation_outbox_events"),
     );
@@ -220,7 +220,7 @@ describe("public post federation publication", () => {
     });
 
     expect(batches).toHaveLength(1);
-    expect(batches[0]).toHaveLength(3);
+    expect(batches[0]).toHaveLength(4);
     expect(
       batches[0].some((statement) =>
         statement.sql.includes("federation_outbox_events"),

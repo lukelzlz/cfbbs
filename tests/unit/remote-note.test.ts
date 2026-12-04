@@ -67,7 +67,7 @@ describe("remote Note persistence", () => {
       },
       "2026-07-19T00:00:00.000Z",
     );
-    expect(statements).toHaveLength(3);
+    expect(statements).toHaveLength(4);
     expect(statements[1]?.sql).toContain("NOT EXISTS");
     expect(statements[1]?.params).toContain(note.uri);
     expect(statements[2]?.sql).toContain(
@@ -76,6 +76,7 @@ describe("remote Note persistence", () => {
     expect(statements[2]?.params).toEqual(
       expect.arrayContaining([note.actorUri, note.uri, "post-1"]),
     );
+    expect(statements[3]?.sql).toContain("public_last_activity_at");
   });
 
   it("deletes only the matching remote Note and its mapped reply", () => {
@@ -83,11 +84,12 @@ describe("remote Note persistence", () => {
       { uri: note.uri, actorUri: note.actorUri },
       "2026-07-19T00:00:00.000Z",
     );
-    expect(statements).toHaveLength(3);
+    expect(statements).toHaveLength(4);
     expect(statements[0]?.sql).toContain("post_count - 1");
     expect(statements[1]?.sql).toContain("state = 'deleted'");
-    expect(statements[2]?.sql).toContain("deleted_at IS NULL");
-    expect(statements[2]?.params).toEqual(
+    expect(statements[2]?.sql).toContain("public_last_activity_at");
+    expect(statements[3]?.sql).toContain("deleted_at IS NULL");
+    expect(statements[3]?.params).toEqual(
       expect.arrayContaining([
         note.uri,
         note.actorUri,

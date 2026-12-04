@@ -253,6 +253,8 @@ export const threads = sqliteTable(
       .default(false),
     postCount: integer("post_count").notNull().default(0),
     lastActivityAt: text("last_activity_at").notNull(),
+    publicReplyCount: integer("public_reply_count").notNull().default(0),
+    publicLastActivityAt: text("public_last_activity_at"),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
   },
@@ -261,6 +263,11 @@ export const threads = sqliteTable(
       table.boardId,
       table.isPinned,
       table.lastActivityAt,
+    ),
+    index("threads_board_public_activity_index").on(
+      table.boardId,
+      table.isPinned,
+      table.publicLastActivityAt,
     ),
   ],
 );
