@@ -39,9 +39,18 @@ const blockedIpv6Ranges: ReadonlyArray<readonly [string, number]> = [
   ["64:ff9b::", 96], // NAT64 well-known prefix
   ["64:ff9b:1::", 48], // NAT64 local-use prefix
   ["fc00::", 7], // unique local
+  ["fec0::", 10], // deprecated site-local
   ["fe80::", 10], // link-local
   ["ff00::", 8], // multicast
 ];
+
+// Standard HTTPS plus the common alt-HTTP ports used by self-hosted
+// fediverse instances (e.g. https://host:8080, https://host:8443).
+const allowedRemotePorts = new Set(["80", "443", "8080", "8443"]);
+
+// Wildcard DNS services resolve an embedded IPv4 address straight from the
+// hostname, which bypasses hostname-only checks.
+const wildcardDnsSuffixes = [".nip.io", ".sslip.io", ".xip.io"] as const;
 
 function ipv4ToNumber(value: string): number | null {
   const parts = value.split(".");
@@ -159,13 +168,57 @@ function isBlockedHostname(hostname: string) {
   );
 }
 
+function wildcardDnsSuffix(hostname: string) {
+  return wildcardDnsSuffixes.find(
+    (suffix) => hostname === suffix.slice(1) || hostname.endsWith(suffix),
+  );
+}
+
+function embeddedIpv4InWildcardHost(hostname: string, suffix: string) {
+  const name =
+    hostname === suffix.slice(1) ? "" : hostname.slice(0, -suffix.length);
+  const labels = name.split(".").filter(Boolean);
+
+  // Dotted form, optionally behind a prefix: 127.0.0.1.nip.io,
+  // app.10.0.0.1.nip.io.
+  for (let index = labels.length - 4; index >= 0; index -= 1) {
+    const value = ipv4ToNumber(labels.slice(index, index + 4).join("."));
+    if (value !== null) return value;
+  }
+  for (const label of labels) {
+    // Dashed form: 127-0-0-1.sslip.io.
+    const dashed = ipv4ToNumber(label.replace(/-/g, "."));
+    if (dashed !== null) return dashed;
+    // Hex form: 7f000001.nip.io.
+    if (/^[0-9a-f]{8}$/i.test(label)) return parseInt(label, 16) >>> 0;
+  }
+  return null;
+}
+
+function isBlockedWildcardDnsHostname(hostname: string) {
+  const suffix = wildcardDnsSuffix(hostname);
+  if (!suffix) return false;
+  const embedded = embeddedIpv4InWildcardHost(hostname, suffix);
+  // If no IPv4 address can be extracted, the name cannot be verified.
+  if (embedded === null) return true;
+  return blockedIpv4Ranges.some(([base, bits]) =>
+    ipv4InRange(embedded, base, bits),
+  );
+}
+
 export function isSafeRemoteUrl(value: string) {
   try {
     const url = new URL(value);
     if (url.protocol !== "https:" || url.username || url.password) return false;
-    if (url.port && url.port !== "80" && url.port !== "443") return false;
+    if (url.port && !allowedRemotePorts.has(url.port)) return false;
     const host = normalizeHostname(url.hostname);
-    if (!host || isBlockedHostname(host)) return false;
+    if (
+      !host ||
+      isBlockedHostname(host) ||
+      isBlockedWildcardDnsHostname(host)
+    ) {
+      return false;
+    }
     return !isReservedIpAddress(host);
   } catch {
     return false;

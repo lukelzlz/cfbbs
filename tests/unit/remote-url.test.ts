@@ -28,6 +28,7 @@ describe("reserved address classification", () => {
     "::a9fe:a9fe",
     "64:ff9b::a9fe:a9fe",
     "fe80::1",
+    "fec0::1",
     "fc00::1",
     "fd12:3456::1",
     "ff02::1",
@@ -106,11 +107,43 @@ describe("remote federation URLs", () => {
     }
   });
 
-  it("rejects non-HTTP ports and unsafe protocols", () => {
-    expect(isSafeRemoteUrl("https://social.example.test:8443/actor")).toBe(
+  it("checks IPs embedded in nip.io, sslip.io and xip.io hostnames", () => {
+    for (const url of [
+      "https://127.0.0.1.nip.io/actor",
+      "https://10.0.0.1.sslip.io/actor",
+      "https://169.254.169.254.xip.io/latest/meta-data/",
+      "https://100.64.0.1.nip.io/actor",
+      "https://app.10.0.0.1.nip.io/actor",
+      "https://127-0-0-1.sslip.io/actor",
+      "https://7f000001.nip.io/actor",
+      "https://a9fea9fe.xip.io/actor",
+      "https://nip.io/actor",
+      "https://unparseable.nip.io/actor",
+    ]) {
+      expect(isSafeRemoteUrl(url), url).toBe(false);
+    }
+    expect(isSafeRemoteUrl("https://8.8.8.8.nip.io/actor")).toBe(true);
+    expect(isSafeRemoteUrl("https://1-1-1-1.sslip.io/actor")).toBe(true);
+    expect(isSafeRemoteUrl("https://08080808.xip.io/actor")).toBe(true);
+  });
+
+  it("allows standard and common alt-HTTP ports only", () => {
+    for (const port of [80, 443, 8080, 8443]) {
+      expect(
+        isSafeRemoteUrl(`https://social.example.test:${port}/actor`),
+        String(port),
+      ).toBe(true);
+    }
+    expect(isSafeRemoteUrl("https://social.example.test:22/actor")).toBe(false);
+    expect(isSafeRemoteUrl("https://social.example.test:9443/actor")).toBe(
       false,
     );
-    expect(isSafeRemoteUrl("https://social.example.test:22/actor")).toBe(false);
+    expect(isSafeRemoteUrl("https://social.example.test:6379/actor")).toBe(
+      false,
+    );
+  });
+
+  it("rejects unsafe protocols and embedded credentials", () => {
     expect(isSafeRemoteUrl("http://social.example.test/actor")).toBe(false);
     expect(isSafeRemoteUrl("ftp://social.example.test/actor")).toBe(false);
     expect(
