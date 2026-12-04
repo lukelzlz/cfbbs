@@ -235,7 +235,8 @@ docs/operations/     Deployment and interoperability runbooks
   follows require an active, email-verified account.
 - Private boards and their attachments are authorization-checked on every
   read and never federated.
-- Rate limits use the shared `FEDIFY_KV` namespace with the `rl:v1:` prefix.
+- Rate limits use the D1 `rate_limits` table (one row per scope, subject, and
+  fixed window). Rejected requests write no rows.
 - SMTP, S3, VAPID private keys, auth secrets, and federation encryption keys
   are secrets. Do not print or commit them.
 - Use the test environment for interoperability work. Do not deploy

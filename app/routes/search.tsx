@@ -45,7 +45,7 @@ async function loadActiveOutboundFollow(
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const limited = await consumeRateLimit(context.cloudflare.env.FEDIFY_KV, {
+  const limited = await consumeRateLimit(context.cloudflare.env.DB, {
     scope: "search",
     subject: requestIp(request),
     rule: rateLimitRules.search,

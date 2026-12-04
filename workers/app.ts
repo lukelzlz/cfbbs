@@ -5,6 +5,7 @@ import { handlePublicActorCollectionActivity } from "@/modules/federation/collec
 import { handlePublicNoteActivity } from "@/modules/federation/object";
 import { processFederationQueue } from "@/modules/jobs/federation-queue";
 import { enqueuePendingOutboxEvents } from "@/modules/jobs/federation-outbox";
+import { purgeExpiredRateLimits } from "@/modules/jobs/rate-limit-retention";
 import { purgeExpiredRemoteObjects } from "@/modules/jobs/remote-retention";
 import { scheduledWork } from "@/modules/jobs/scheduled";
 import { processNotificationPushOutbox } from "@/modules/forum/notifications/push";
@@ -151,6 +152,7 @@ export default {
               ),
             ]),
           [
+            () => purgeExpiredRateLimits(env.DB),
             () => purgeExpiredRemoteObjects(env.DB),
             () => purgeExpiredRemoteActorQuarantines(env.DB),
             async () => {

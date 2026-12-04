@@ -43,7 +43,7 @@ export async function handleMediaUpload(request: Request, env: Env) {
         403,
       );
     }
-    const limited = await consumeRateLimit(env.FEDIFY_KV, {
+    const limited = await consumeRateLimit(env.DB, {
       scope: "upload",
       subject: session.user.id,
       rule: rateLimitRules.upload,

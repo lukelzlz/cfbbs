@@ -29,7 +29,6 @@ export type AuthEnvironment = Pick<Env, "DB" | "APP_ORIGIN"> & {
   EMAIL_GATEWAY_URL?: string;
   EMAIL_GATEWAY_TOKEN?: string;
   EMAIL_FROM?: string;
-  FEDIFY_KV?: KVNamespace;
 };
 
 export function getAuthSettings(environment: AuthEnvironment) {
@@ -224,7 +223,7 @@ async function authRateLimit(request: Request, environment: AuthEnvironment) {
   } catch {
     // Better Auth will return the canonical malformed-body response.
   }
-  const ip = await consumeRateLimit(environment.FEDIFY_KV, {
+  const ip = await consumeRateLimit(environment.DB, {
     scope: isRegister ? "register" : "auth-ip",
     subject: requestIp(request),
     rule: isRegister ? rateLimitRules.register : rateLimitRules.authIp,
@@ -234,7 +233,7 @@ async function authRateLimit(request: Request, environment: AuthEnvironment) {
     const identifier = String(
       body.email ?? body.username ?? body.identifier ?? "unknown",
     ).toLowerCase();
-    const account = await consumeRateLimit(environment.FEDIFY_KV, {
+    const account = await consumeRateLimit(environment.DB, {
       scope: "auth-account",
       subject: identifier,
       rule: rateLimitRules.authAccount,

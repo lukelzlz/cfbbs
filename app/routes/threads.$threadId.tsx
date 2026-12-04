@@ -219,7 +219,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   if (!canReply || thread.isLocked) {
     throw new Response("Forbidden", { status: 403 });
   }
-  const limited = await consumeRateLimit(context.cloudflare.env.FEDIFY_KV, {
+  const limited = await consumeRateLimit(context.cloudflare.env.DB, {
     scope: "write",
     subject: session.user.id,
     rule: rateLimitRules.write,
