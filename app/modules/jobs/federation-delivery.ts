@@ -45,7 +45,9 @@ export type OutboxDeliverySummary = {
 };
 
 async function defaultActivitySender(input: SignedActivityDelivery) {
-  return fetch(await signedActivityDelivery(input));
+  // Never follow redirects for signed POSTs: a 3xx could point at a private
+  // target that was never checked by isSafeRemoteUrl.
+  return fetch(await signedActivityDelivery(input), { redirect: "manual" });
 }
 
 function errorMessage(error: unknown) {
