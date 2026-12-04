@@ -1,3 +1,5 @@
+import { redirect } from "react-router";
+
 export type RateLimitRule = {
   name: string;
   limit: number;
@@ -13,6 +15,8 @@ export const rateLimitRules = {
   search: { name: "search", limit: 60, windowSeconds: 60 },
   preview: { name: "preview", limit: 30, windowSeconds: 60 },
   email: { name: "email", limit: 5, windowSeconds: 3600 },
+  interaction: { name: "interaction", limit: 60, windowSeconds: 600 },
+  report: { name: "report", limit: 10, windowSeconds: 3600 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitResult = {
@@ -98,9 +102,58 @@ export async function consumeRateLimit(
   }
 }
 
+/**
+ * Writes are counted per signed-in account, and per IP for an anonymous caller:
+ * a shared IP still gets its own budget, and signing out cannot reset a
+ * spammer's counter.
+ */
+export async function consumeWriteLimit(
+  database: D1Database,
+  input: {
+    request: Request;
+    userId?: string | null;
+    scope: string;
+    rule: RateLimitRule;
+  },
+) {
+  return consumeRateLimit(database, {
+    scope: input.scope,
+    subject: input.userId ?? `ip:${requestIp(input.request)}`,
+    rule: input.rule,
+  });
+}
+
+export const rateLimitedMessage = "请求过于频繁，请稍后再试。";
+
 export function rateLimitResponse(retryAfter = 60) {
   return Response.json(
-    { ok: false, code: "RATE_LIMITED", message: "请求过于频繁，请稍后再试。" },
+    { ok: false, code: "RATE_LIMITED", error: rateLimitedMessage },
     { status: 429, headers: { "retry-after": String(retryAfter) } },
   );
+}
+
+/**
+ * A form post cannot render a 429 body: React Router would navigate to this
+ * action-only route and show nothing. Send the caller back to the page the
+ * form lived on, with the reason in the same `error` field the pages already
+ * render for their own action errors.
+ */
+export function rateLimitRedirect(request: Request, retryAfter: number) {
+  const current = new URL(request.url);
+  let target = "/";
+  const referer = request.headers.get("referer");
+  if (referer) {
+    try {
+      const from = new URL(referer);
+      if (from.origin === current.origin)
+        target = `${from.pathname}${from.search}`;
+    } catch {
+      // A malformed referer just falls back to the home page.
+    }
+  }
+  const url = new URL(target, current.origin);
+  url.searchParams.set("error", rateLimitedMessage);
+  return redirect(`${url.pathname}${url.search}`, {
+    headers: { "retry-after": String(retryAfter) },
+  });
 }

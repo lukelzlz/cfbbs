@@ -8,6 +8,11 @@ import {
 import { loadForumBoard } from "@/modules/forum/read.server";
 import { createReport } from "@/modules/moderation/reports";
 import { requireVerifiedSession } from "@/modules/identity/auth.server";
+import {
+  consumeWriteLimit,
+  rateLimitRedirect,
+  rateLimitRules,
+} from "@/modules/rate-limit.server";
 
 type ReportablePost = {
   id: string;
@@ -35,6 +40,13 @@ export async function action({ params, request, context }: Route.ActionArgs) {
     }
     throw error;
   });
+  const limited = await consumeWriteLimit(context.cloudflare.env.DB, {
+    request,
+    userId: session.user.id,
+    scope: "report",
+    rule: rateLimitRules.report,
+  });
+  if (!limited.allowed) return rateLimitRedirect(request, limited.retryAfter);
   const post = await loadReportablePost(
     context.cloudflare.env.DB,
     params.postId ?? "",

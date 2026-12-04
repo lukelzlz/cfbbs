@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { Form, Link } from "react-router";
+import { Form, Link, useSearchParams } from "react-router";
 
 import type { Route } from "./+types/users.$handle";
 import { createDatabase } from "@/db/client.server";
@@ -92,6 +92,8 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
 
 export default function UserProfile({ loaderData }: Route.ComponentProps) {
   const { profile } = loaderData;
+  const [searchParams] = useSearchParams();
+  const notice = searchParams.get("error");
   return (
     <main className="mx-auto max-w-2xl px-6 py-16">
       <div className="flex items-start gap-5">
@@ -114,6 +116,14 @@ export default function UserProfile({ loaderData }: Route.ComponentProps) {
       {profile.bio && (
         <p className="mt-8 leading-7 whitespace-pre-wrap">{profile.bio}</p>
       )}
+      {notice ? (
+        <p
+          role="alert"
+          className="mt-6 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          {notice}
+        </p>
+      ) : null}
       <div className="mt-6 flex flex-wrap items-center gap-3 text-sm">
         <span>{loaderData.counts.followers} 位关注者</span>
         <span>{loaderData.counts.following} 个关注中</span>

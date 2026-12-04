@@ -1,6 +1,11 @@
 import { redirect } from "react-router";
 import type { Route } from "./+types/posts.$postId.react";
 import { requireVerifiedSession } from "@/modules/identity/auth.server";
+import {
+  consumeWriteLimit,
+  rateLimitRedirect,
+  rateLimitRules,
+} from "@/modules/rate-limit.server";
 import { loadForumBoard } from "@/modules/forum/read.server";
 import {
   canViewForumBoard,
@@ -22,6 +27,13 @@ export async function action({ params, request, context }: Route.ActionArgs) {
     }
     throw error;
   });
+  const limited = await consumeWriteLimit(context.cloudflare.env.DB, {
+    request,
+    userId: session.user.id,
+    scope: "interaction",
+    rule: rateLimitRules.interaction,
+  });
+  if (!limited.allowed) return rateLimitRedirect(request, limited.retryAfter);
   const post = await context.cloudflare.env.DB.prepare(
     "SELECT posts.thread_id AS threadId, threads.board_id AS boardId, boards.visibility AS boardVisibility, posts.visibility, posts.origin, posts.federation_object_id AS objectUri FROM posts INNER JOIN threads ON threads.id = posts.thread_id INNER JOIN boards ON boards.id = threads.board_id WHERE posts.id = ? AND posts.state = 'published'",
   )

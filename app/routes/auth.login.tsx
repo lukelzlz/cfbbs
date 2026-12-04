@@ -22,10 +22,14 @@ export async function action({ request, context }: Route.ActionArgs) {
   const payload = (await response.json()) as {
     user?: { username?: string };
     message?: string;
+    error?: string;
   };
   if (!response.ok || !payload.user?.username)
     return data(
-      { error: payload.message ?? "登录失败，请检查用户名和密码。" },
+      {
+        error:
+          payload.message ?? payload.error ?? "登录失败，请检查用户名和密码。",
+      },
       { status: response.status },
     );
   return redirect(`/users/${payload.user.username}`, {

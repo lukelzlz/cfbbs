@@ -10,6 +10,11 @@ import { loadForumBoard } from "@/modules/forum/read.server";
 import { togglePostLike } from "@/modules/forum/posts/likes";
 import { toggleOutboundLike } from "@/modules/federation/likes";
 import { requireVerifiedSession } from "@/modules/identity/auth.server";
+import {
+  consumeWriteLimit,
+  rateLimitRedirect,
+  rateLimitRules,
+} from "@/modules/rate-limit.server";
 
 type LikeablePost = {
   id: string;
@@ -56,6 +61,14 @@ export async function action({ params, request, context }: Route.ActionArgs) {
     }
     throw error;
   });
+
+  const limited = await consumeWriteLimit(context.cloudflare.env.DB, {
+    request,
+    userId: session.user.id,
+    scope: "interaction",
+    rule: rateLimitRules.interaction,
+  });
+  if (!limited.allowed) return rateLimitRedirect(request, limited.retryAfter);
 
   const post = await loadLikeablePost(
     context.cloudflare.env.DB,
