@@ -1,6 +1,7 @@
 import { data, Form, redirect, useActionData } from "react-router";
 
 import type { Route } from "./+types/settings.security";
+import { ConfirmSubmit } from "@/components/confirm-submit";
 import { authRequest, getSession } from "@/modules/identity/auth.server";
 import {
   listUserSessions,
@@ -117,12 +118,14 @@ export default function SecuritySettings({ loaderData }: Route.ComponentProps) {
       <section className="mt-8 rounded-lg border p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 className="text-lg font-semibold">登录会话</h2>
-          <Form method="post">
-            <input type="hidden" name="intent" value="revoke-all" />
-            <button className="text-sm text-red-700 hover:underline">
-              撤销全部会话
-            </button>
-          </Form>
+          <ConfirmSubmit
+            intent="revoke-all"
+            trigger="撤销全部会话"
+            confirmLabel="确认撤销全部会话"
+            pendingLabel="正在退出所有设备…"
+            warning="所有设备（包括当前设备）会立即退出登录，需要重新输入密码。"
+            triggerClassName="text-sm text-red-700 hover:underline"
+          />
         </div>
         <ul className="mt-4 space-y-3">
           {loaderData.sessions.map((session) => (
@@ -152,12 +155,16 @@ export default function SecuritySettings({ loaderData }: Route.ComponentProps) {
         <p className="mt-2 text-sm text-slate-600">
           账户会软删除并立即退出所有会话，历史内容仍保留必要的联邦关联。
         </p>
-        <Form method="post" className="mt-4">
-          <input type="hidden" name="intent" value="delete-account" />
-          <button className="rounded-md border border-red-300 px-3 py-2 text-sm text-red-800">
-            删除我的账户
-          </button>
-        </Form>
+        <div className="mt-4">
+          <ConfirmSubmit
+            intent="delete-account"
+            trigger="删除我的账户"
+            confirmLabel="确认删除账户"
+            pendingLabel="正在删除…"
+            warning="账户会被软删除并立即退出所有设备，此操作不可撤销。历史内容仍保留必要的联邦关联。"
+            triggerClassName="rounded-md border border-red-300 px-4 py-2.5 text-sm text-red-800 hover:bg-red-50"
+          />
+        </div>
       </section>
     </main>
   );
