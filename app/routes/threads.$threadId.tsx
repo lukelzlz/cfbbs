@@ -627,30 +627,36 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
                     </button>
                   </Form>
                 ) : null}
-                <details className="text-sm text-slate-500">
-                  <summary className="cursor-pointer hover:text-slate-900">
-                    举报
-                  </summary>
-                  <Form
-                    method="post"
-                    action={`/posts/${post.id}/report`}
-                    className="mt-3 grid w-72 gap-2"
-                  >
-                    <label className="grid gap-1 text-xs">
-                      原因
-                      <textarea
-                        required
-                        name="reason"
-                        maxLength={2000}
-                        rows={3}
-                        className="rounded-md border px-2 py-1.5 text-sm"
-                      />
-                    </label>
-                    <button className="w-fit rounded-md border px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
-                      提交举报
-                    </button>
-                  </Form>
-                </details>
+                {session.user.emailVerified ? (
+                  <details className="text-sm text-slate-500">
+                    <summary className="cursor-pointer hover:text-slate-900">
+                      举报
+                    </summary>
+                    <Form
+                      method="post"
+                      action={`/posts/${post.id}/report`}
+                      className="mt-3 grid w-72 gap-2"
+                    >
+                      <label className="grid gap-1 text-xs">
+                        原因
+                        <textarea
+                          required
+                          name="reason"
+                          maxLength={2000}
+                          rows={3}
+                          className="rounded-md border px-2 py-1.5 text-sm"
+                        />
+                      </label>
+                      <button className="w-fit rounded-md border px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
+                        提交举报
+                      </button>
+                    </Form>
+                  </details>
+                ) : (
+                  <span className="text-sm text-slate-400">
+                    验证邮箱后可举报
+                  </span>
+                )}
               </div>
             ) : (
               <p className="mt-4 text-xs text-slate-500">

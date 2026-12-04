@@ -9,7 +9,20 @@ import {
 } from "@/modules/rate-limit.server";
 
 export async function action({ request, context }: Route.ActionArgs) {
-  await requireVerifiedSession(request, context.cloudflare.env);
+  try {
+    await requireVerifiedSession(request, context.cloudflare.env);
+  } catch (error) {
+    if (
+      error instanceof Response &&
+      (error.status === 401 || error.status === 403)
+    ) {
+      return Response.json(
+        { ok: false, message: await error.text() },
+        { status: error.status },
+      );
+    }
+    throw error;
+  }
   const limited = await consumeRateLimit(context.cloudflare.env.DB, {
     scope: "preview",
     subject: requestIp(request),
