@@ -58,11 +58,12 @@ describe("remote actor moderation", () => {
         auditId: "audit-1",
       }),
     ).resolves.toBe(true);
-    expect(statements).toHaveLength(3);
+    expect(statements).toHaveLength(4);
     expect(statements[0]?.sql).toContain("blocked_at = ?");
     expect(statements[1]?.sql).toContain("state = 'hidden'");
     expect(statements[1]?.params).toContain("remote-1");
-    expect(statements[2]?.sql).toContain("federation_actor.block");
+    expect(statements[2]?.sql).toContain("public_last_activity_at");
+    expect(statements[3]?.sql).toContain("federation_actor.block");
   });
 
   it("does not write a duplicate block", async () => {

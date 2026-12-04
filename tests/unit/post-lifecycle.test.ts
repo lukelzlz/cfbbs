@@ -28,7 +28,8 @@ describe("post lifecycle contract", () => {
     expect(statements[0]?.sql).toContain("state = 'deleted'");
     expect(statements[1]?.sql).toContain("DELETE FROM local_posts_fts");
     expect(statements[1]?.params).toEqual(["post-1"]);
-    expect(statements[2]?.sql).toContain("DELETE FROM post_attachments");
+    expect(statements[2]?.sql).toContain("public_reply_count");
+    expect(statements[3]?.sql).toContain("DELETE FROM post_attachments");
   });
 
   it("updates a post, revision, local search index, and Update outbox event atomically", async () => {

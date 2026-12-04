@@ -1,3 +1,8 @@
+import {
+  preparePublicStats,
+  refreshRemoteActorThreadPublicStats,
+} from "@/modules/forum/threads/public-stats";
+
 export type ModeratableRemoteActor = {
   id: string;
   uri: string;
@@ -45,6 +50,10 @@ export async function blockRemoteActor(
         "UPDATE posts SET state = 'hidden', updated_at = ? WHERE author_actor_id = ? AND origin = 'remote' AND state = 'published'",
       )
       .bind(now, actor.id),
+    preparePublicStats(
+      database,
+      refreshRemoteActorThreadPublicStats(actor.id, now),
+    ),
     database
       .prepare(
         "INSERT INTO audit_logs (id, actor_user_id, action, target_type, target_id, metadata, created_at) VALUES (?, ?, 'federation_actor.block', 'federation_actor', ?, ?, ?)",

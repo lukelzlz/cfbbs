@@ -6,6 +6,10 @@ import {
 } from "@/modules/moderation/instance-policy";
 
 import { isSafeRemoteUrl } from "./remote-url";
+import {
+  refreshRemoteNoteThreadPublicStats,
+  refreshThreadPublicStats,
+} from "@/modules/forum/threads/public-stats";
 
 type Statement = { sql: string; params: readonly unknown[] };
 
@@ -204,6 +208,7 @@ export function remoteThreadReplyStatements(
         input.updatedAt ?? now,
       ],
     },
+    refreshThreadPublicStats(input.threadId, now),
   ];
 }
 
@@ -238,6 +243,7 @@ export function remoteNoteDeleteStatements(
       sql: "UPDATE posts SET state = 'deleted', deleted_at = ?, updated_at = ? WHERE federation_object_id = ? AND author_actor_id = ? AND origin = 'remote' AND state = 'published' AND EXISTS (SELECT 1 FROM federation_objects WHERE federation_objects.uri = posts.federation_object_id AND federation_objects.actor_id = ? AND federation_objects.deleted_at IS NULL)",
       params: [now, now, input.uri, input.actorUri, input.actorUri],
     },
+    refreshRemoteNoteThreadPublicStats(input.uri, input.actorUri, now),
     {
       sql: "UPDATE federation_objects SET deleted_at = ?, retention_expires_at = ? WHERE uri = ? AND actor_id = ? AND type = 'Note' AND deleted_at IS NULL",
       params: [now, retentionExpiresAt, input.uri, input.actorUri],

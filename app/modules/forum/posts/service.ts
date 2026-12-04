@@ -12,6 +12,10 @@ import { loadMentionedUserIds } from "@/modules/forum/mentions";
 import { listThreadSubscriptionRecipients } from "@/modules/forum/subscriptions";
 import { contentMetadataStatements } from "@/modules/forum/content";
 import { pollInsertStatements } from "@/modules/forum/p2";
+import {
+  preparePublicStats,
+  refreshThreadPublicStats,
+} from "@/modules/forum/threads/public-stats";
 
 export type NewReply = {
   postId: string;
@@ -210,6 +214,7 @@ export async function createReply(database: D1Database, input: NewReply) {
         "UPDATE threads SET post_count = post_count + 1, last_activity_at = ?, updated_at = ? WHERE id = ?",
       )
       .bind(now, now, input.threadId),
+    preparePublicStats(database, refreshThreadPublicStats(input.threadId, now)),
     ...postAttachmentInsertStatements(database, {
       postId: input.postId,
       attachmentIds,

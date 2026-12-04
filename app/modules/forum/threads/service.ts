@@ -10,6 +10,10 @@ import {
 } from "@/modules/media";
 import { contentMetadataStatements } from "@/modules/forum/content";
 import { pollInsertStatements } from "@/modules/forum/p2";
+import {
+  preparePublicStats,
+  refreshThreadPublicStats,
+} from "@/modules/forum/threads/public-stats";
 
 export type NewThread = {
   threadId: string;
@@ -147,6 +151,7 @@ export async function createThread(database: D1Database, input: NewThread) {
         "UPDATE threads SET first_post_id = ?, post_count = 1, last_activity_at = ?, updated_at = ? WHERE id = ?",
       )
       .bind(input.postId, now, now, input.threadId),
+    preparePublicStats(database, refreshThreadPublicStats(input.threadId, now)),
     ...postAttachmentInsertStatements(database, {
       postId: input.postId,
       attachmentIds,
