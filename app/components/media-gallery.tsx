@@ -63,7 +63,7 @@ export function MediaGallery({
                 href={attachment.url}
                 target="_blank"
                 rel="nofollow ugc noopener"
-                className="min-w-0 truncate text-blue-700 hover:underline"
+                className="text-link min-w-0 truncate hover:underline"
               >
                 {attachment.originalFilename}
               </a>
@@ -76,14 +76,14 @@ export function MediaGallery({
       ) : null}
       {selected ? (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-5"
+          className="bg-overlay fixed inset-0 z-50 grid place-items-center p-5"
           role="dialog"
           aria-modal="true"
           onClick={() => setSelected(null)}
         >
           <button
             type="button"
-            className="absolute top-5 right-5 text-2xl text-white"
+            className="text-on-dark absolute top-5 right-5 text-2xl"
             onClick={() => setSelected(null)}
             aria-label="关闭图片"
           >
