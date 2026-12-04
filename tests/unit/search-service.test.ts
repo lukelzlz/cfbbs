@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   localSearchQuery,
   searchLocalPosts,
+  searchLocalPostsPage,
 } from "@/modules/forum/search/service";
 
 describe("local FTS search", () => {
@@ -36,7 +37,7 @@ describe("local FTS search", () => {
     expect(statements[0]?.sql).toContain("posts.origin = 'local'");
     expect(statements[0]?.sql).toContain("posts.visibility = 'public'");
     expect(statements[0]?.sql).toContain("ancestor.visibility != 'public'");
-    expect(statements[0]?.params).toEqual(['"federation" AND "notes"']);
+    expect(statements[0]?.params).toEqual(['"federation" AND "notes"', 51]);
   });
 
   it("does not query FTS for an empty input", async () => {
@@ -47,5 +48,31 @@ describe("local FTS search", () => {
     } as unknown as D1Database;
 
     await expect(searchLocalPosts(database, " ")).resolves.toEqual([]);
+  });
+
+  it("returns a cursor when the first page fills the limit", async () => {
+    const rows = Array.from({ length: 51 }, (_, index) => ({
+      postId: `post-${51 - index}`,
+      threadId: "thread-1",
+      title: "title",
+      excerpt: "excerpt",
+      publishedAt: new Date(Date.UTC(2026, 0, 1, 0, 0, 51 - index)).toISOString(),
+    }));
+    let lastParams: unknown[] = [];
+    const database = {
+      prepare() {
+        return {
+          bind(...params: unknown[]) {
+            lastParams = params;
+            return { all: async () => ({ results: rows }) };
+          },
+        };
+      },
+    } as unknown as D1Database;
+
+    const page = await searchLocalPostsPage(database, "hello");
+    expect(page.results).toHaveLength(50);
+    expect(page.nextCursor).toBeTruthy();
+    expect(lastParams.at(-1)).toBe(51);
   });
 });
