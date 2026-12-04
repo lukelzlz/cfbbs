@@ -46,10 +46,12 @@ export function getAuthSettings(environment: AuthEnvironment) {
   };
 }
 
-export function createAuth(environment: AuthEnvironment) {
-  const settings = getAuthSettings(environment);
+function buildAuth(
+  environment: AuthEnvironment,
+  settings: ReturnType<typeof getAuthSettings>,
+  emailEnabled: boolean,
+) {
   const database = createDatabase(environment.DB);
-  const emailEnabled = environment.EMAIL_MODE?.trim().toLowerCase() === "http";
 
   return betterAuth({
     baseURL: settings.origin,
@@ -170,6 +172,38 @@ export function createAuth(environment: AuthEnvironment) {
       },
     },
   });
+}
+
+type Auth = ReturnType<typeof buildAuth>;
+
+// Workers reuse module scope for the lifetime of an isolate, while `env` is a
+// fresh object per request. The cache key is therefore derived from the
+// configuration only, and holds a single entry: an isolate serves one
+// deployment configuration.
+let cachedAuth: { key: string; auth: Auth } | null = null;
+
+function secretFingerprint(secret: string) {
+  let hash = 0xcbf29ce484222325n;
+  for (let index = 0; index < secret.length; index += 1) {
+    hash ^= BigInt(secret.charCodeAt(index));
+    hash = BigInt.asUintN(64, hash * 0x100000001b3n);
+  }
+  return hash.toString(16);
+}
+
+function authCacheKey(origin: string, secret: string, emailEnabled: boolean) {
+  return `${origin}|${secretFingerprint(secret)}|${emailEnabled}`;
+}
+
+export function createAuth(environment: AuthEnvironment) {
+  const settings = getAuthSettings(environment);
+  const emailEnabled = environment.EMAIL_MODE?.trim().toLowerCase() === "http";
+  const key = authCacheKey(settings.origin, settings.secret, emailEnabled);
+  if (cachedAuth?.key === key) return cachedAuth.auth;
+
+  const auth = buildAuth(environment, settings, emailEnabled);
+  cachedAuth = { key, auth };
+  return auth;
 }
 
 export async function handleAuthRequest(
