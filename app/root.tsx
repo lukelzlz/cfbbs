@@ -72,7 +72,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             attacker-controlled is written to the DOM. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var m=document.cookie.match(/(?:^|;\s*)cfbbs\.theme=(light|dark|system)(?:;|$)/);document.documentElement.dataset.theme=m?m[1]:"system";}catch(e){document.documentElement.dataset.theme="system";}})();`,
+            __html: `(function(){try{var t="system",c=document.cookie.split(";");for(var i=0;i<c.length;i++){var p=c[i].trim();if(p.indexOf("cfbbs.theme=")===0){var v=p.slice(12);if(v==="light"||v==="dark")t=v;}}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="system";}})();`,
           }}
         />
         <Meta />
