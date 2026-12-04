@@ -122,6 +122,7 @@ export default function SecuritySettings({ loaderData }: Route.ComponentProps) {
             intent="revoke-all"
             trigger="撤销全部会话"
             confirmLabel="确认撤销全部会话"
+            pendingLabel="正在退出所有设备…"
             warning="所有设备（包括当前设备）会立即退出登录，需要重新输入密码。"
             triggerClassName="text-sm text-red-700 hover:underline"
           />
@@ -159,6 +160,7 @@ export default function SecuritySettings({ loaderData }: Route.ComponentProps) {
             intent="delete-account"
             trigger="删除我的账户"
             confirmLabel="确认删除账户"
+            pendingLabel="正在删除…"
             warning="账户会被软删除并立即退出所有设备，此操作不可撤销。历史内容仍保留必要的联邦关联。"
             triggerClassName="rounded-md border border-red-300 px-4 py-2.5 text-sm text-red-800 hover:bg-red-50"
           />
