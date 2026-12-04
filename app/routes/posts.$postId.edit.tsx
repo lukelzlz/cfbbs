@@ -90,7 +90,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
     context.cloudflare.env,
     params.postId ?? "",
   );
-  const limited = await consumeRateLimit(context.cloudflare.env.FEDIFY_KV, {
+  const limited = await consumeRateLimit(context.cloudflare.env.DB, {
     scope: "write",
     subject: post.authorUserId ?? "unknown",
     rule: rateLimitRules.write,

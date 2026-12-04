@@ -8,7 +8,6 @@ type EmailEnvironment = {
   EMAIL_GATEWAY_URL?: string;
   EMAIL_GATEWAY_TOKEN?: string;
   EMAIL_FROM?: string;
-  FEDIFY_KV?: KVNamespace;
   DB: D1Database;
 };
 
@@ -109,7 +108,7 @@ export async function sendTransactionalEmail(env: Env, input: EmailInput) {
   if (!url || !token || !from) {
     throw new Error("Email gateway is not configured.");
   }
-  const limit = await consumeRateLimit(env.FEDIFY_KV, {
+  const limit = await consumeRateLimit(env.DB, {
     scope: "email",
     subject: recipientHash,
     rule: rateLimitRules.email,

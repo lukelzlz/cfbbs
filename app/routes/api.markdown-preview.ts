@@ -8,7 +8,7 @@ import {
 } from "@/modules/rate-limit.server";
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const limited = await consumeRateLimit(context.cloudflare.env.FEDIFY_KV, {
+  const limited = await consumeRateLimit(context.cloudflare.env.DB, {
     scope: "preview",
     subject: requestIp(request),
     rule: rateLimitRules.preview,

@@ -1041,3 +1041,20 @@ export const remoteObjectAttachments = sqliteTable(
     ),
   ],
 );
+
+export const rateLimits = sqliteTable(
+  "rate_limits",
+  {
+    scope: text("scope").notNull(),
+    subject: text("subject").notNull(),
+    /** Window start in epoch seconds, aligned to windowSeconds. */
+    windowStart: integer("window_start").notNull(),
+    count: integer("count").notNull(),
+    /** First second after the window ends (epoch seconds); used for cleanup. */
+    expiresAt: integer("expires_at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.scope, table.subject, table.windowStart] }),
+    index("rate_limits_expiry_index").on(table.expiresAt),
+  ],
+);
