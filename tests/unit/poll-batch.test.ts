@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   listReactionSummaries,
   loadPollViews,
+  loadQuoteUris,
 } from "@/modules/forum/p2";
 
 type Row = Record<string, unknown>;
@@ -175,6 +176,33 @@ describe("batch reaction summaries", () => {
   it("returns an empty map for no posts", async () => {
     const { database, calls } = fakeDatabase(() => []);
     expect((await listReactionSummaries(database, [], null)).size).toBe(0);
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe("batch quote uris", () => {
+  it("keeps the first quote per post, matching the old LIMIT 1 behaviour", async () => {
+    const { database, calls } = fakeDatabase((sql) => {
+      if (sql.includes("FROM post_quotes")) {
+        return [
+          { postId: "post-1", targetUri: "https://remote.example/first" },
+          { postId: "post-1", targetUri: "https://remote.example/second" },
+          { postId: "post-2", targetUri: "https://remote.example/third" },
+        ];
+      }
+      return [];
+    });
+
+    const quotes = await loadQuoteUris(database, ["post-1", "post-2"]);
+    expect(quotes.get("post-1")).toBe("https://remote.example/first");
+    expect(quotes.get("post-2")).toBe("https://remote.example/third");
+    expect(calls).toHaveLength(1);
+    expect(calls[0].sql).toContain("ORDER BY post_id ASC, id ASC");
+  });
+
+  it("returns an empty map without querying for no posts", async () => {
+    const { database, calls } = fakeDatabase(() => []);
+    expect((await loadQuoteUris(database, [])).size).toBe(0);
     expect(calls).toHaveLength(0);
   });
 });

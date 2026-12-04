@@ -46,7 +46,11 @@ import {
 } from "@/modules/rate-limit.server";
 import { validatePollInput } from "@/modules/forum/content";
 import { resolveQuoteTarget } from "@/modules/forum/quotes";
-import { listReactionSummaries, loadPollViews } from "@/modules/forum/p2";
+import {
+  listReactionSummaries,
+  loadPollViews,
+  loadQuoteUris,
+} from "@/modules/forum/p2";
 
 async function threadPageData(request: Request, env: Env, threadId: string) {
   const thread = await loadForumThread(env.DB, threadId);
@@ -127,22 +131,11 @@ async function threadPageData(request: Request, env: Env, threadId: string) {
     remoteObjectUris,
   );
   const postIds = posts.results.map((post) => post.id);
-  const [pollViews, reactionSummaries, quoteRows] = await Promise.all([
+  const [pollViews, reactionSummaries, quoteUris] = await Promise.all([
     loadPollViews(env.DB, postIds, userId),
     listReactionSummaries(env.DB, postIds, userId),
-    postIds.length === 0
-      ? Promise.resolve({
-          results: [] as { postId: string; targetUri: string }[],
-        })
-      : env.DB.prepare(
-          `SELECT post_id AS postId, target_uri AS targetUri FROM post_quotes WHERE post_id IN (${postIds.map(() => "?").join(", ")})`,
-        )
-          .bind(...postIds)
-          .all<{ postId: string; targetUri: string }>(),
+    loadQuoteUris(env.DB, postIds),
   ]);
-  const quoteMap = new Map(
-    quoteRows.results.map((row) => [row.postId, row.targetUri]),
-  );
   const postsWithAttachments = await Promise.all(
     posts.results.map(async (post) => {
       const local = (attachmentMap.get(post.id) ?? []).map((item) => ({
@@ -163,7 +156,7 @@ async function threadPageData(request: Request, env: Env, threadId: string) {
         attachments: [...local, ...remote],
         poll: pollViews.get(post.id) ?? null,
         reactions: reactionSummaries.get(post.id) ?? [],
-        quoteUri: quoteMap.get(post.id) ?? null,
+        quoteUri: quoteUris.get(post.id) ?? null,
       };
     }),
   );

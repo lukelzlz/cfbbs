@@ -212,28 +212,25 @@ export type ReactionSummary = {
   customEmojiUrl: string | null;
 };
 
-export async function listReactionSummary(
+export async function loadQuoteUris(
   database: D1Database,
-  postId: string,
-  actorId: string | null,
-) {
+  postIds: readonly string[],
+): Promise<Map<string, string>> {
+  const quotes = new Map<string, string>();
+  if (postIds.length === 0) return quotes;
+  // Post ids come from a page bounded at 50, so the IN() list stays well
+  // under D1's 100 bound-parameter limit.
+  const placeholders = postIds.map(() => "?").join(", ");
   const rows = await database
     .prepare(
-      "SELECT emoji, custom_emoji_url AS customEmojiUrl, COUNT(*) AS count, SUM(CASE WHEN actor_id = ? THEN 1 ELSE 0 END) AS viewerCount FROM post_reactions WHERE post_id = ? GROUP BY emoji, custom_emoji_url ORDER BY count DESC, emoji ASC",
+      `SELECT post_id AS postId, target_uri AS targetUri FROM post_quotes WHERE post_id IN (${placeholders}) ORDER BY post_id ASC, id ASC`,
     )
-    .bind(actorId, postId)
-    .all<{
-      emoji: string;
-      customEmojiUrl: string | null;
-      count: number;
-      viewerCount: number;
-    }>();
-  return rows.results.map((row) => ({
-    emoji: row.emoji,
-    count: Number(row.count),
-    viewerReacted: Number(row.viewerCount) > 0,
-    customEmojiUrl: row.customEmojiUrl,
-  }));
+    .bind(...postIds)
+    .all<{ postId: string; targetUri: string }>();
+  for (const row of rows.results) {
+    if (!quotes.has(row.postId)) quotes.set(row.postId, row.targetUri);
+  }
+  return quotes;
 }
 
 export async function listReactionSummaries(
