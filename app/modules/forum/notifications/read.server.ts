@@ -1,9 +1,5 @@
 import { notificationPreview } from "./privacy";
-import {
-  canViewPrivateForumContent,
-  isForumBoardWithinPrivateTree,
-} from "@/modules/forum/access.server";
-import { loadForumBoard } from "@/modules/forum/read.server";
+import { loadViewablePrivateBoardIds } from "@/modules/forum/access.server";
 import {
   blockedInstanceDomainsForRemoteUris,
   remoteInstanceDomain,
@@ -152,63 +148,55 @@ export async function countUnreadNotifications(
   database: D1Database,
   recipientUserId: string,
 ) {
-  const result = await database
-    .prepare(
-      `SELECT notifications.id,
-              boards.id AS boardId,
-              boards.visibility AS boardVisibility,
-              posts.visibility AS postVisibility
-       FROM notifications
-       LEFT JOIN federation_actors ON federation_actors.id = notifications.actor_id
-       LEFT JOIN posts ON posts.id = notifications.post_id
-       LEFT JOIN threads ON threads.id = notifications.thread_id
-       LEFT JOIN boards ON boards.id = threads.board_id
-       WHERE notifications.recipient_user_id = ?
-         AND notifications.read_at IS NULL
-         AND NOT EXISTS (
-           SELECT 1 FROM user_actor_preferences
-           WHERE user_actor_preferences.user_id = notifications.recipient_user_id
-             AND user_actor_preferences.actor_id = notifications.actor_id
-         )
-         AND (federation_actors.id IS NULL OR federation_actors.is_local = 1 OR federation_actors.blocked_at IS NULL)`,
-    )
-    .bind(recipientUserId)
-    .all<{
-      id: string;
-      boardId: string | null;
-      boardVisibility: "public" | "private" | null;
-      postVisibility: "public" | "private" | null;
-    }>();
-  const boardAccess = new Map<string, Promise<boolean>>();
+  const [rows, viewableBoardIds] = await Promise.all([
+    database
+      .prepare(
+        `SELECT notifications.id,
+                boards.id AS boardId,
+                boards.visibility AS boardVisibility,
+                posts.visibility AS postVisibility,
+                EXISTS (
+                  SELECT 1 FROM board_closure AS path
+                  INNER JOIN boards AS ancestor ON ancestor.id = path.ancestor_id
+                  WHERE path.descendant_id = boards.id AND ancestor.visibility = 'private'
+                ) AS inPrivateTree
+         FROM notifications
+         LEFT JOIN federation_actors ON federation_actors.id = notifications.actor_id
+         LEFT JOIN posts ON posts.id = notifications.post_id
+         LEFT JOIN threads ON threads.id = notifications.thread_id
+         LEFT JOIN boards ON boards.id = threads.board_id
+         WHERE notifications.recipient_user_id = ?
+           AND notifications.read_at IS NULL
+           AND NOT EXISTS (
+             SELECT 1 FROM user_actor_preferences
+             WHERE user_actor_preferences.user_id = notifications.recipient_user_id
+               AND user_actor_preferences.actor_id = notifications.actor_id
+           )
+           AND (federation_actors.id IS NULL OR federation_actors.is_local = 1 OR federation_actors.blocked_at IS NULL)`,
+      )
+      .bind(recipientUserId)
+      .all<{
+        id: string;
+        boardId: string | null;
+        boardVisibility: "public" | "private" | null;
+        postVisibility: "public" | "private" | null;
+        inPrivateTree: number;
+      }>(),
+    loadViewablePrivateBoardIds(database, recipientUserId),
+  ]);
   let total = 0;
-  for (const notification of result.results) {
+  for (const row of rows.results) {
     const explicitlyPrivate =
-      notification.boardVisibility === "private" ||
-      notification.postVisibility === "private";
-    if (!notification.boardId && !explicitlyPrivate) {
+      row.boardVisibility === "private" || row.postVisibility === "private";
+    if (!row.boardId) {
+      if (!explicitlyPrivate) total += 1;
+      continue;
+    }
+    if (!explicitlyPrivate && !row.inPrivateTree) {
       total += 1;
       continue;
     }
-    if (!notification.boardId) continue;
-    const cacheKey = `${notification.boardId}:${explicitlyPrivate ? "private" : "public"}`;
-    let allowed = boardAccess.get(cacheKey);
-    if (!allowed) {
-      allowed = (async () => {
-        const requiresPrivateAccess =
-          explicitlyPrivate ||
-          (await isForumBoardWithinPrivateTree(
-            database,
-            notification.boardId!,
-          ));
-        if (!requiresPrivateAccess) return true;
-        const board = await loadForumBoard(database, notification.boardId!);
-        return board
-          ? canViewPrivateForumContent(database, board, recipientUserId)
-          : false;
-      })();
-      boardAccess.set(cacheKey, allowed);
-    }
-    if (await allowed) total += 1;
+    if (viewableBoardIds.has(row.boardId)) total += 1;
   }
   return total;
 }
