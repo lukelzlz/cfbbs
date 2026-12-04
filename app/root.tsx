@@ -108,7 +108,11 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   if (isRouteErrorResponse(error)) {
     message = error.status === 404 ? "404" : "出错了";
     details =
-      error.status === 404 ? "请求的页面不存在。" : error.statusText || details;
+      error.status === 404
+        ? "请求的页面不存在。"
+        : typeof error.data === "string" && error.data.trim()
+          ? error.data
+          : error.statusText || details;
   } else if (import.meta.env.DEV && error && error instanceof Error) {
     details = error.message;
     stack = error.stack;

@@ -118,16 +118,28 @@ export default function UserProfile({ loaderData }: Route.ComponentProps) {
         <span>{loaderData.counts.followers} 位关注者</span>
         <span>{loaderData.counts.following} 个关注中</span>
         {loaderData.session && loaderData.session.user.id !== profile.userId ? (
-          <Form method="post" action={`/users/${profile.handle}/follow`}>
-            <input
-              type="hidden"
-              name="following"
-              value={String(!loaderData.following)}
-            />
-            <button className="rounded-md border px-3 py-1.5 hover:bg-slate-50">
-              {loaderData.following ? "取消关注" : "关注"}
-            </button>
-          </Form>
+          loaderData.session.user.emailVerified ? (
+            <Form method="post" action={`/users/${profile.handle}/follow`}>
+              <input
+                type="hidden"
+                name="following"
+                value={String(!loaderData.following)}
+              />
+              <button className="rounded-md border px-3 py-1.5 hover:bg-slate-50">
+                {loaderData.following ? "取消关注" : "关注"}
+              </button>
+            </Form>
+          ) : (
+            <span className="text-slate-500">
+              验证邮箱后才能关注。{" "}
+              <Link
+                className="font-medium underline"
+                to={`/auth/verify?email=${encodeURIComponent(loaderData.session.user.email)}`}
+              >
+                重发验证邮件
+              </Link>
+            </span>
+          )
         ) : null}
       </div>
       <nav className="mt-8 flex gap-4 border-b text-sm" aria-label="用户内容">
