@@ -58,7 +58,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-CN">
+    <html lang="zh-CN" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -66,6 +66,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
             parent's meta, so a root meta export loses theme-color on / and
             /offline. */}
         <meta name="theme-color" content="#e56b42" />
+        {/* Apply the stored theme before hydration, otherwise dark users get a
+            white flash on every full page load. Only the fixed `cfbbs.theme`
+            cookie is read and the value must be light|dark|system, so nothing
+            attacker-controlled is written to the DOM. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t="system",c=document.cookie.split(";");for(var i=0;i<c.length;i++){var p=c[i].trim();if(p.indexOf("cfbbs.theme=")===0){var v=p.slice(12);if(v==="light"||v==="dark")t=v;}}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="system";}})();`,
+          }}
+        />
         <Meta />
         <Links />
       </head>

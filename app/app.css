@@ -3,7 +3,9 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
-@custom-variant dark (&:is(.dark *));
+/* The app puts the theme on <html data-theme="...">, never on a `.dark` class.
+   `.dark` is kept in the selector so vendored shadcn markup keeps compiling. */
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
   --font-heading: var(--font-sans);
@@ -33,6 +35,22 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
+  --color-link: var(--link);
+  --color-link-hover: var(--link-hover);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-soft-foreground: var(--destructive-soft-foreground);
+  --color-destructive-border: var(--destructive-border);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-border: var(--warning-border);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-border: var(--success-border);
+  --color-info: var(--info);
+  --color-on-dark: var(--on-dark);
+  --color-overlay: var(--overlay);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-foreground: var(--accent-foreground);
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 10px;
@@ -87,6 +105,20 @@
   --rail-muted: #8a949e;
   --activity-text: #7d8791;
   --activity-link: #45515c;
+  --link: #b5482a;
+  --link-hover: #8f321b;
+  --destructive-soft: #fdf0ef;
+  --destructive-soft-foreground: #8f2a25;
+  --destructive-border: #f0c9c6;
+  --warning: #8a5a12;
+  --warning-soft: #fdf6e7;
+  --warning-border: #e8cf9a;
+  --success: #1f6b45;
+  --success-soft: #ecf7f0;
+  --success-border: #c3e3d1;
+  --info: #1f5f9e;
+  --on-dark: #ffffff;
+  --overlay: rgb(15 15 15 / 75%);
   --shadow-soft: 0 1px 2px rgb(25 35 45 / 5%), 0 8px 24px rgb(25 35 45 / 4%);
 }
 
@@ -125,6 +157,22 @@
   --rail-muted: #aaa49c;
   --activity-text: #c3bcb4;
   --activity-link: #f0e9df;
+  --destructive: #f0736c;
+  --accent-soft: #3b2721;
+  --accent-foreground: #f3b9a4;
+  --link: #f2a184;
+  --link-hover: #ffd0bf;
+  --destructive-soft: #3a2220;
+  --destructive-soft-foreground: #f3b3ae;
+  --destructive-border: #5c3330;
+  --warning: #e8cfa8;
+  --warning-soft: #3a2f1c;
+  --warning-border: #5c4a2a;
+  --success: #a9d6bd;
+  --success-soft: #1f3329;
+  --success-border: #2f4c3c;
+  --info: #9cc4ea;
+  --overlay: rgb(0 0 0 / 82%);
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 25%), 0 8px 24px rgb(0 0 0 / 18%);
 }
 
@@ -164,6 +212,22 @@
     --rail-muted: #aaa49c;
     --activity-text: #c3bcb4;
     --activity-link: #f0e9df;
+    --destructive: #f0736c;
+    --accent-soft: #3b2721;
+    --accent-foreground: #f3b9a4;
+    --link: #f2a184;
+    --link-hover: #ffd0bf;
+    --destructive-soft: #3a2220;
+    --destructive-soft-foreground: #f3b3ae;
+    --destructive-border: #5c3330;
+    --warning: #e8cfa8;
+    --warning-soft: #3a2f1c;
+    --warning-border: #5c4a2a;
+    --success: #a9d6bd;
+    --success-soft: #1f3329;
+    --success-border: #2f4c3c;
+    --info: #9cc4ea;
+    --overlay: rgb(0 0 0 / 82%);
     --shadow-soft: 0 1px 2px rgb(0 0 0 / 25%), 0 8px 24px rgb(0 0 0 / 18%);
   }
 }
@@ -210,7 +274,7 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid rgb(229 107 66 / 32%);
+  outline: 3px solid color-mix(in srgb, var(--ring) 32%, transparent);
   outline-offset: 2px;
 }
 
@@ -222,7 +286,7 @@ button {
   transform: translateY(-160%);
   border-radius: 6px;
   background: var(--foreground);
-  color: white;
+  color: var(--background);
   padding: 8px 12px;
   font-size: 13px;
   transition: transform 150ms ease;
@@ -241,7 +305,7 @@ button {
   z-index: 20;
   top: 0;
   border-bottom: 1px solid var(--border);
-  background: rgb(255 255 255 / 94%);
+  background: color-mix(in srgb, var(--card) 94%, transparent);
   backdrop-filter: blur(14px);
 }
 
@@ -287,7 +351,7 @@ button {
   place-items: center;
   border-radius: 9px;
   background: var(--primary);
-  color: white;
+  color: var(--primary-foreground);
   font-size: 17px;
   font-weight: 800;
   box-shadow: 0 5px 12px rgb(229 107 66 / 20%);
@@ -370,8 +434,8 @@ button {
   min-width: 16px;
   height: 16px;
   border-radius: 999px;
-  background: #d85d36;
-  color: white;
+  background: color-mix(in srgb, var(--primary) 88%, #000);
+  color: var(--primary-foreground);
   padding: 0 4px;
   font-size: 10px;
   font-weight: 700;
@@ -432,7 +496,7 @@ button {
   border: 1px solid var(--primary);
   border-radius: 8px;
   background: var(--primary);
-  color: white;
+  color: var(--primary-foreground);
   padding: 0 16px;
   font-size: 14px;
   font-weight: 650;
@@ -444,7 +508,7 @@ button {
 }
 
 .primary-button:hover {
-  background: #d85d36;
+  background: color-mix(in srgb, var(--primary) 88%, #000);
   box-shadow: 0 6px 16px rgb(229 107 66 / 24%);
   transform: translateY(-1px);
 }
@@ -938,14 +1002,8 @@ main:not(.forum-page) {
 }
 
 main:not(.forum-page) h1 {
-  color: #202830;
   font-weight: 720;
   letter-spacing: -0.03em;
-}
-
-main:not(.forum-page) h2,
-main:not(.forum-page) h3 {
-  color: #2c3740;
 }
 
 main:not(.forum-page) input,
@@ -953,7 +1011,7 @@ main:not(.forum-page) textarea,
 main:not(.forum-page) select {
   border-color: var(--input);
   border-radius: 8px;
-  background: white;
+  background: var(--card);
   color: var(--foreground);
 }
 
@@ -965,19 +1023,28 @@ main:not(.forum-page) [type="submit"] {
     transform 140ms ease;
 }
 
-main:not(.forum-page) .rounded-lg.border,
-main:not(.forum-page) .rounded-md.border {
-  border-color: var(--border);
-  background: white;
-  box-shadow: var(--shadow-soft);
+/* `.rounded-*.border` keeps its soft shadow, but the rule must live in `base`:
+   unlayered it outranked every `border-*`/`shadow-*` utility. The default
+   border color now comes from `.border` in this same layer (see below). */
+@layer base {
+  main:not(.forum-page) .rounded-lg.border,
+  main:not(.forum-page) .rounded-md.border {
+    box-shadow: var(--shadow-soft);
+  }
 }
 
 main:not(.forum-page) .prose {
-  color: #3d4852;
+  color: var(--foreground);
 }
 
-/* Legacy utility color aliases. These keep every route off the old blue theme
-   until its markup is moved onto the named components above. */
+/* ---------------------------------------------------------------------------
+   TEMPORARY compatibility bridge for un-migrated Tailwind palette classes.
+   Scope: B1-B7 (reports/M5-visual-consistency.md). B0 deliberately keeps it:
+   dropping it now would send every route that still ships `text-slate-*` /
+   `bg-blue-*` back to the raw Tailwind palette.
+   >>> DELETE this whole bridge once B1-B7 have landed the 299 replacements.
+   Do not add selectors here.
+   --------------------------------------------------------------------------- */
 .text-blue-700,
 .text-blue-600,
 .text-blue-500,
@@ -1009,23 +1076,37 @@ main:not(.forum-page) .prose {
   border-color: var(--primary) !important;
 }
 
+/* Slate text ladder. Previously 400/500/600/700 all collapsed onto
+   --muted-foreground, which erased every hierarchy level. Keep the steps
+   monotonic instead (contrast on a white card / on the #202020 card):
+     950,900,700 -> --foreground      14.8:1 / 14.6:1
+     600         -> --sidebar-link     5.1:1 / 10.1:1
+     500         -> --muted-foreground 4.7:1 /  6.6:1 (AA floor)
+     400         -> --forum-meta       3.1:1 /  6.6:1 (decorative tier only)
+   Values are theme-aware, so no separate dark override is needed. */
 .text-slate-950,
-.text-slate-900 {
-  color: #25303a !important;
+.text-slate-900,
+.text-slate-700 {
+  color: var(--foreground) !important;
 }
 
-.text-slate-700,
-.text-slate-600,
-.text-slate-500,
-.text-slate-400,
-.text-muted-foreground {
+.text-slate-600 {
+  color: var(--sidebar-link) !important;
+}
+
+.text-slate-500 {
   color: var(--muted-foreground) !important;
+}
+
+.text-slate-400 {
+  color: var(--forum-meta) !important;
 }
 
 .bg-slate-50,
 .bg-slate-50\/30,
-.bg-gray-50 {
-  background-color: #f0f2f4 !important;
+.bg-gray-50,
+.hover\:bg-slate-50:hover {
+  background-color: var(--muted) !important;
 }
 
 .bg-slate-900 {
@@ -1033,25 +1114,14 @@ main:not(.forum-page) .prose {
 }
 
 .hover\:bg-slate-700:hover {
-  background-color: #d85d36 !important;
+  background-color: color-mix(in srgb, var(--primary) 88%, #000) !important;
 }
 
-/* Dark theme bridge for legacy utility classes. Keep existing route markup
-   readable while its fixed Tailwind colors are gradually migrated. */
+/* Dark theme: only rules that cannot be expressed with theme-aware tokens
+   above. Surfaces, headings and `.border` colors now come from the token
+   layer, so they no longer need a dark-only override. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-}
-
-:root[data-theme="dark"] .app-header {
-  border-color: var(--border);
-  background: var(--card);
-}
-
-:root[data-theme="dark"] .brand,
-:root[data-theme="dark"] main:not(.forum-page) h1,
-:root[data-theme="dark"] main:not(.forum-page) h2,
-:root[data-theme="dark"] main:not(.forum-page) h3 {
-  color: var(--foreground);
 }
 
 :root[data-theme="dark"] main:not(.forum-page) input,
@@ -1063,62 +1133,22 @@ main:not(.forum-page) .prose {
   caret-color: var(--primary);
 }
 
-:root[data-theme="dark"] main:not(.forum-page) .rounded-lg.border,
-:root[data-theme="dark"] main:not(.forum-page) .rounded-md.border,
+/* `.rounded-*.border` no longer pins a border color here: its default comes
+   from `.border` in `@layer base`, so `border-*` utilities apply in every
+   theme (including the dark/system branches below). */
+
 :root[data-theme="dark"] .bg-white {
-  border-color: var(--border);
-  background: var(--card) !important;
-  color: var(--card-foreground);
+  background-color: var(--card) !important;
 }
 
-:root[data-theme="dark"] .bg-slate-50,
-:root[data-theme="dark"] .bg-slate-50\/30,
-:root[data-theme="dark"] .bg-gray-50 {
-  background-color: var(--muted) !important;
-}
-
-:root[data-theme="dark"] .hover\:bg-white:hover,
-:root[data-theme="dark"] .hover\:bg-slate-50:hover,
-:root[data-theme="dark"] .hover\:bg-slate-700:hover {
+:root[data-theme="dark"] .hover\:bg-white:hover {
   background-color: var(--secondary) !important;
 }
 
-:root[data-theme="dark"] .text-slate-950,
-:root[data-theme="dark"] .text-slate-900,
-:root[data-theme="dark"] .text-slate-700,
-:root[data-theme="dark"] .text-slate-600,
-:root[data-theme="dark"] .text-slate-500,
-:root[data-theme="dark"] .text-slate-400,
-:root[data-theme="dark"] .text-gray-700,
-:root[data-theme="dark"] .text-gray-600,
-:root[data-theme="dark"] .text-gray-500 {
-  color: var(--muted-foreground) !important;
-}
-
-:root[data-theme="dark"] main:not(.forum-page) .prose,
-:root[data-theme="dark"] main:not(.forum-page) .prose-slate {
-  color: var(--foreground);
-}
-
-:root[data-theme="dark"] .border,
-:root[data-theme="dark"] .border-b,
-:root[data-theme="dark"] .border-t,
-:root[data-theme="dark"] .border-l,
-:root[data-theme="dark"] .border-r {
-  border-color: var(--border);
-}
-
 @media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] .app-header {
-    border-color: var(--border);
-    background: var(--card);
-  }
-
-  :root[data-theme="system"] main:not(.forum-page) h1,
-  :root[data-theme="system"] main:not(.forum-page) h2,
-  :root[data-theme="system"] main:not(.forum-page) h3,
-  :root[data-theme="system"] .brand {
-    color: var(--foreground);
+  /* native controls (select, scrollbars) follow the system theme too */
+  :root[data-theme="system"] {
+    color-scheme: dark;
   }
 
   :root[data-theme="system"] main:not(.forum-page) input,
@@ -1130,42 +1160,26 @@ main:not(.forum-page) .prose {
     caret-color: var(--primary);
   }
 
-  :root[data-theme="system"] main:not(.forum-page) .rounded-lg.border,
-  :root[data-theme="system"] main:not(.forum-page) .rounded-md.border,
   :root[data-theme="system"] .bg-white {
-    border-color: var(--border);
-    background: var(--card) !important;
-    color: var(--card-foreground);
+    background-color: var(--card) !important;
   }
 
-  :root[data-theme="system"] .bg-slate-50,
-  :root[data-theme="system"] .bg-slate-50\/30,
-  :root[data-theme="system"] .bg-gray-50,
-  :root[data-theme="system"] .hover\:bg-white:hover,
-  :root[data-theme="system"] .hover\:bg-slate-50:hover,
-  :root[data-theme="system"] .hover\:bg-slate-700:hover {
-    background-color: var(--muted) !important;
-  }
-
-  :root[data-theme="system"] .text-slate-950,
-  :root[data-theme="system"] .text-slate-900,
-  :root[data-theme="system"] .text-slate-700,
-  :root[data-theme="system"] .text-slate-600,
-  :root[data-theme="system"] .text-slate-500,
-  :root[data-theme="system"] .text-slate-400,
-  :root[data-theme="system"] .text-gray-700,
-  :root[data-theme="system"] .text-gray-600,
-  :root[data-theme="system"] .text-gray-500 {
-    color: var(--muted-foreground) !important;
+  :root[data-theme="system"] .hover\:bg-white:hover {
+    background-color: var(--secondary) !important;
   }
 }
 
-.border,
-.border-b,
-.border-t,
-.border-l,
-.border-r {
-  border-color: var(--border);
+/* Layer base, not the implicit (unlayered) bucket: an unlayered `.border`
+   rule outranks `@layer utilities`, which is why `border-red-200` and
+   friends were invisible. Inside `base` any `border-*` color utility wins. */
+@layer base {
+  .border,
+  .border-b,
+  .border-t,
+  .border-l,
+  .border-r {
+    border-color: var(--border);
+  }
 }
 
 @media (max-width: 1120px) {
