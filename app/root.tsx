@@ -18,7 +18,10 @@ import {
   type Theme,
 } from "./modules/i18n/messages";
 
-export const links: Route.LinksFunction = () => [];
+export const links: Route.LinksFunction = () => [
+  { rel: "manifest", href: "/manifest.webmanifest" },
+  { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
+];
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   let session = null;
@@ -59,6 +62,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* Written directly in <head>: route meta replaces (not merges) the
+            parent's meta, so a root meta export loses theme-color on / and
+            /offline. */}
+        <meta name="theme-color" content="#e56b42" />
         <Meta />
         <Links />
       </head>

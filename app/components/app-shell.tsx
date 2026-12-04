@@ -100,6 +100,10 @@ export function AppShell({
     document.cookie = `cfbbs.theme=${theme}; Path=/; Max-Age=31536000; SameSite=Lax`;
     document.documentElement.dataset.theme = theme;
   }, [theme]);
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+  }, []);
   const t = (key: keyof (typeof messages)["zh-CN"]) => getMessage(locale, key);
   const handle = session?.user.username ?? session?.user.name ?? "我的账号";
   const isActive = (href: string) =>

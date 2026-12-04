@@ -58,5 +58,8 @@ export default [
   route("api/push/subscribe", "routes/api.push.subscribe.ts"),
   route("api/push/unsubscribe", "routes/api.push.unsubscribe.ts"),
   route("push-sw.js", "routes/push-sw.ts"),
+  route("sw.js", "routes/sw.ts"),
+  route("manifest.webmanifest", "routes/manifest[.]webmanifest.ts"),
+  route("offline", "routes/offline.tsx"),
   route("health", "routes/health.ts"),
 ] satisfies RouteConfig;
