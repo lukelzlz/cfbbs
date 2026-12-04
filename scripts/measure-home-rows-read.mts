@@ -1,7 +1,9 @@
 /**
- * Measures D1 rows read for the public home query, then for the candidate
- * query that reads `threads.post_count` / `threads.last_activity_at` instead
- * of the two correlated subqueries.
+ * Measures D1 rows read for the public home query before and after PR I2.
+ *
+ * "before" is the legacy query with two correlated subqueries per thread.
+ * "after" is the shipped query reading `threads.public_reply_count` /
+ * `threads.public_last_activity_at`.
  *
  * Runs against a throwaway local D1 (miniflare) populated with the real
  * drizzle migrations. `rows_read` in miniflare D1 is a local simulation of
@@ -18,6 +20,7 @@ import {
   publicHomeQueries,
   type HomeSort,
 } from "../app/modules/forum/home/service.ts";
+import { refreshAllThreadPublicStats } from "../app/modules/forum/threads/public-stats.ts";
 
 const require = createRequire(import.meta.url);
 const { Miniflare } = await import(
@@ -35,6 +38,46 @@ const queryFor: Record<HomeSort, string> = {
   active: publicHomeQueries.activeTopicQuery,
   unreplied: publicHomeQueries.unrepliedTopicQuery,
 };
+
+/**
+ * Rewrites the shipped query back to the legacy correlated subqueries. Used
+ * only to measure the old cost and to prove both queries return the same rows.
+ */
+function legacy(query: string) {
+  return query
+    .replace(
+      "threads.public_reply_count AS replyCount",
+      `(
+      SELECT COUNT(*)
+      FROM posts AS reply
+      WHERE reply.thread_id = threads.id
+        AND reply.id != threads.first_post_id
+        AND reply.visibility = 'public'
+        AND reply.state = 'published'
+    ) AS replyCount`,
+    )
+    .replace(
+      "threads.public_last_activity_at AS activityAt",
+      `(
+      SELECT MAX(activity_post.published_at)
+      FROM posts AS activity_post
+      WHERE activity_post.thread_id = threads.id
+        AND activity_post.visibility = 'public'
+        AND activity_post.state = 'published'
+    ) AS activityAt`,
+    )
+    .replace(
+      "AND threads.public_reply_count = 0",
+      `AND NOT EXISTS (
+    SELECT 1
+    FROM posts AS reply
+    WHERE reply.thread_id = threads.id
+      AND reply.id != threads.first_post_id
+      AND reply.visibility = 'public'
+      AND reply.state = 'published'
+  )`,
+    );
+}
 
 function iso(offsetMinutes: number) {
   return new Date(Date.UTC(2026, 0, 1) + offsetMinutes * 60_000).toISOString();
@@ -57,19 +100,7 @@ function recordingDatabase(db: D1) {
   return { proxy, rowsRead };
 }
 
-function denormalized(query: string) {
-  return query
-    .replace(
-      /\(\s*SELECT COUNT\(\*\)[\s\S]*?\) AS replyCount/,
-      "MAX(threads.post_count - 1, 0) AS replyCount",
-    )
-    .replace(
-      /\(\s*SELECT MAX\(activity_post\.published_at\)[\s\S]*?\) AS activityAt/,
-      "threads.last_activity_at AS activityAt",
-    );
-}
-
-function seedSql(includeDirty: boolean) {
+function seedSql() {
   const statements: string[] = [
     "INSERT INTO boards (id, parent_id, slug, title, description, mode, visibility, sort_order, created_at, updated_at) VALUES ('general', NULL, 'general', '综合讨论', '', 'posting', 'public', 0, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z');",
     "INSERT INTO board_closure (ancestor_id, descendant_id, depth) VALUES ('general', 'general', 0);",
@@ -94,10 +125,23 @@ function seedSql(includeDirty: boolean) {
       );
     }
   }
-  if (!includeDirty) return statements.join("\n");
 
-  // Rows that production write paths leave behind: the denormalized columns
-  // and the live aggregate disagree.
+  // Threads with no replies exercise the `unreplied` sort.
+  for (let t = 0; t < 5; t += 1) {
+    minute += 1;
+    const threadId = `empty-thread-${t}`;
+    const firstPostId = `${threadId}-0`;
+    const at = iso(minute);
+    statements.push(
+      `INSERT INTO threads (id, board_id, title, first_post_id, is_pinned, is_locked, post_count, last_activity_at, created_at, updated_at) VALUES ('${threadId}', 'general', '空主题 ${t}', '${firstPostId}', 0, 0, 1, '${at}', '${at}', '${at}');`,
+      `INSERT INTO posts (id, thread_id, parent_post_id, author_user_id, author_actor_id, origin, state, visibility, markdown, rendered_html, federation_object_id, published_at, updated_at, deleted_at) VALUES ('${firstPostId}', '${threadId}', NULL, 'user-1', NULL, 'local', 'published', 'public', 'body', '<p>body</p>', NULL, '${at}', '${at}', NULL);`,
+    );
+  }
+
+  // Threads whose shape is produced by real write paths: a private reply, a
+  // deleted newest reply, and a hidden remote reply. The legacy `post_count` /
+  // `last_activity_at` columns are wrong on these rows; the public stats
+  // columns are recomputed from `posts` before measuring.
   const pushThread = (
     id: string,
     title: string,
@@ -125,7 +169,6 @@ function seedSql(includeDirty: boolean) {
     );
   };
 
-  // A private reply raises post_count but must not raise replyCount/activity.
   pushThread(
     "thread-private",
     "含私密回复",
@@ -162,8 +205,6 @@ function seedSql(includeDirty: boolean) {
     iso(102),
   );
 
-  // Deleting the newest reply decrements post_count but leaves last_activity_at
-  // at the deleted reply's time, so the thread jumps to the top of "latest".
   pushThread(
     "thread-deleted",
     "最新回复已删除",
@@ -201,7 +242,6 @@ function seedSql(includeDirty: boolean) {
     iso(9002),
   );
 
-  // Hiding a remote post (actor block) leaves both columns untouched.
   pushThread(
     "thread-hidden",
     "被隐藏的远程回复",
@@ -237,10 +277,11 @@ function seedSql(includeDirty: boolean) {
     "public",
     iso(9001),
   );
+
   return statements.join("\n");
 }
 
-async function openDatabase(includeDirty: boolean) {
+async function openDatabase() {
   const mf = new Miniflare({
     modules: true,
     script: "export default { fetch() { return new Response('ok') } }",
@@ -258,66 +299,65 @@ async function openDatabase(includeDirty: boolean) {
       await db.prepare(statement).run();
     }
   }
-  const statements = seedSql(includeDirty).split("\n");
+  const statements = seedSql().split("\n");
   for (let index = 0; index < statements.length; index += 500) {
     await db.exec(statements.slice(index, index + 500).join("\n"));
   }
+  // PR I1 backfill equivalent: raw seed rows do not run the write helpers.
+  const refresh = refreshAllThreadPublicStats(new Date().toISOString());
+  await db
+    .prepare(refresh.sql)
+    .bind(...refresh.params)
+    .run();
   return { mf, db };
 }
 
-async function compare(query: string, db: D1) {
-  const full = query.replace("LIMIT 50", "LIMIT 1000");
-  const current = (await db.prepare(full).all()) as { results: Row[] };
-  const candidate = (await db.prepare(denormalized(full)).all()) as {
-    results: Row[];
-  };
-  const byId = new Map(
-    candidate.results.map((row) => [String(row.id), row] as const),
-  );
-  const mismatches = current.results.flatMap((row) => {
-    const other = byId.get(String(row.id));
-    if (!other) return [];
-    const fields = ["replyCount", "activityAt"].filter(
-      (field) => row[field] !== other[field],
-    );
-    return fields.length ? [{ id: row.id, fields }] : [];
+async function compare(sort: HomeSort, db: D1) {
+  const before = (await db
+    .prepare(legacy(queryFor[sort]).replace("LIMIT 50", "LIMIT 1000"))
+    .all()) as { results: Row[] };
+  const after = (await db
+    .prepare(queryFor[sort].replace("LIMIT 50", "LIMIT 1000"))
+    .all()) as { results: Row[] };
+  const fields = ["id", "replyCount", "activityAt", "isPinned"];
+  const mismatches = before.results.flatMap((row, index) => {
+    const other = after.results[index];
+    const differing = fields.filter((field) => row[field] !== other?.[field]);
+    return differing.length ? [{ id: row.id, fields: differing }] : [];
   });
-  const currentOrder = current.results.map((row) => row.id);
-  const candidateOrder = candidate.results.map((row) => row.id);
   return {
-    comparedThreads: currentOrder.length,
+    sort,
+    comparedThreads: before.results.length,
     fieldMismatches: mismatches,
     orderMatches:
-      JSON.stringify(currentOrder) === JSON.stringify(candidateOrder),
+      JSON.stringify(before.results.map((row) => row.id)) ===
+      JSON.stringify(after.results.map((row) => row.id)),
   };
 }
 
 async function main() {
-  const dirty = await openDatabase(true);
+  const { mf, db } = await openDatabase();
   const rowsRead: Record<string, Row> = {};
   for (const sort of ["latest", "active", "unreplied"] as HomeSort[]) {
-    const current = recordingDatabase(dirty.db);
-    await loadPublicHome(current.proxy as never, sort);
+    const recording = recordingDatabase(db);
+    await loadPublicHome(recording.proxy as never, sort);
     // loadPublicHome runs the board query and the topic query in parallel.
-    const [boardRows, currentTopicRows] = current.rowsRead;
-    const candidate = await dirty.db
-      .prepare(denormalized(queryFor[sort]))
-      .all();
-    const candidateRows = boardRows + candidate.meta.rows_read;
+    const [boardRows, afterTopicRows] = recording.rowsRead;
+    const before = await db.prepare(legacy(queryFor[sort])).all();
+    const beforeRows = boardRows + (before.meta.rows_read ?? 0);
+    const afterRows = boardRows + afterTopicRows;
     rowsRead[sort] = {
-      currentRowsRead: boardRows + currentTopicRows,
-      candidateRowsRead: candidateRows,
-      ratio: Number(
-        ((boardRows + currentTopicRows) / candidateRows).toFixed(2),
-      ),
+      beforeRowsRead: beforeRows,
+      afterRowsRead: afterRows,
+      ratio: Number((beforeRows / afterRows).toFixed(2)),
     };
   }
-  const dirtyEquivalence = await compare(queryFor.latest, dirty.db);
-  await dirty.mf.dispose();
-
-  const clean = await openDatabase(false);
-  const cleanEquivalence = await compare(queryFor.latest, clean.db);
-  await clean.mf.dispose();
+  const equivalence = await Promise.all(
+    (["latest", "active", "unreplied"] as HomeSort[]).map((sort) =>
+      compare(sort, db),
+    ),
+  );
+  await mf.dispose();
 
   console.log(
     JSON.stringify(
@@ -328,11 +368,7 @@ async function main() {
           posts: THREAD_COUNT * (REPLIES_PER_THREAD + 1),
         },
         rowsRead,
-        equivalenceOnCleanData: cleanEquivalence,
-        equivalenceOnDirtyData: {
-          dirtyThreads: 3,
-          ...dirtyEquivalence,
-        },
+        equivalence,
       },
       null,
       2,

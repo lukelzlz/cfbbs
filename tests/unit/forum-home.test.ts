@@ -23,16 +23,20 @@ describe("public home data", () => {
     );
   });
 
-  it("counts only visible published replies when rendering topic metadata", () => {
+  it("reads the maintained public stats columns instead of correlated subqueries", () => {
     expect(publicHomeQueries.publicTopicQuery).toContain(
-      "reply.visibility = 'public'",
+      "threads.public_reply_count AS replyCount",
     );
     expect(publicHomeQueries.publicTopicQuery).toContain(
-      "reply.state = 'published'",
+      "threads.public_last_activity_at AS activityAt",
     );
     expect(publicHomeQueries.publicTopicQuery).not.toContain(
       "threads.post_count",
     );
+    expect(publicHomeQueries.publicTopicQuery).not.toContain(
+      "reply.visibility",
+    );
+    expect(publicHomeQueries.publicTopicQuery).not.toContain("activity_post");
   });
 
   it("uses fixed SQL variants for supported home topic sorts", () => {
@@ -42,7 +46,9 @@ describe("public home data", () => {
     expect(publicHomeQueries.activeTopicQuery).toContain(
       "ORDER BY threads.is_pinned DESC, replyCount DESC, activityAt DESC",
     );
-    expect(publicHomeQueries.unrepliedTopicQuery).toContain("AND NOT EXISTS (");
+    expect(publicHomeQueries.unrepliedTopicQuery).toContain(
+      "threads.public_reply_count = 0",
+    );
   });
 
   it("returns the public query results without adding sample content", async () => {
