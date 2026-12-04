@@ -18,7 +18,14 @@ import {
   type Theme,
 } from "./modules/i18n/messages";
 
-export const links: Route.LinksFunction = () => [];
+export const links: Route.LinksFunction = () => [
+  { rel: "manifest", href: "/manifest.webmanifest" },
+  { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
+];
+
+export const meta: Route.MetaFunction = () => [
+  { name: "theme-color", content: "#e56b42" },
+];
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   let session = null;
