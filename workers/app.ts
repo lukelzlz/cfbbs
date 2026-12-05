@@ -1,6 +1,12 @@
 import { createRequestHandler } from "react-router";
 
 import { applySecurityHeaders } from "@/modules/security/headers";
+import {
+  anonymousHtmlCacheKey,
+  edgeHtmlCache,
+  isEdgeCacheableHtml,
+  withEdgeCacheHeaders,
+} from "@/modules/security/html-edge-cache";
 
 import { createWorkerFederation } from "@/modules/federation/server";
 import { handlePublicActorCollectionActivity } from "@/modules/federation/collections";
@@ -104,6 +110,13 @@ async function handleRequest(
   const mediaResponse = await handleMediaHttp(request, env);
   if (mediaResponse) return mediaResponse;
 
+  const cacheKey = anonymousHtmlCacheKey(request);
+  const cache = cacheKey ? edgeHtmlCache() : null;
+  if (cacheKey && cache) {
+    const cached = await cache.match(cacheKey);
+    if (cached) return withEdgeCacheHeaders(cached, "hit");
+  }
+
   const collectionResponse = await handlePublicActorCollectionActivity(
     request,
     env.DB,
@@ -120,18 +133,26 @@ async function handleRequest(
 
   const federation = await createWorkerFederation(env);
   try {
-    const response = await federation.fetch(request, {
-      contextData: env,
-      onNotFound: (unmatchedRequest) =>
-        requestHandler(unmatchedRequest, {
-          cloudflare: { env, ctx },
-        }),
-      onNotAcceptable: (unacceptableRequest) =>
-        requestHandler(unacceptableRequest, {
-          cloudflare: { env, ctx },
-        }),
-    });
-    return preventCloudflareHtmlMutation(response);
+    const response = preventCloudflareHtmlMutation(
+      await federation.fetch(request, {
+        contextData: env,
+        onNotFound: (unmatchedRequest) =>
+          requestHandler(unmatchedRequest, {
+            cloudflare: { env, ctx },
+          }),
+        onNotAcceptable: (unacceptableRequest) =>
+          requestHandler(unacceptableRequest, {
+            cloudflare: { env, ctx },
+          }),
+      }),
+    );
+    if (cacheKey && cache && isEdgeCacheableHtml(response)) {
+      ctx.waitUntil(
+        cache.put(cacheKey, withEdgeCacheHeaders(response.clone(), null)),
+      );
+      return withEdgeCacheHeaders(response, "miss");
+    }
+    return response;
   } catch (error) {
     ctx.waitUntil(recordTestFederationFailure(env, error));
     throw error;

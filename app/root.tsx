@@ -12,6 +12,7 @@ import "./app.css";
 import { AppShell } from "./components/app-shell";
 import { getSession } from "./modules/identity/auth.server";
 import { countUnreadNotifications } from "./modules/forum/notifications/read.server";
+import { shouldRevalidateAfterLike } from "./modules/forum/like-revalidation";
 import {
   localeFromAcceptLanguage,
   type Locale,
@@ -54,6 +55,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       ? themeCookie
       : "system";
   return { session, unreadNotifications, locale, theme };
+}
+
+export function shouldRevalidate(
+  args: Parameters<typeof shouldRevalidateAfterLike>[0],
+) {
+  return shouldRevalidateAfterLike(args);
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
