@@ -25,18 +25,18 @@ export async function loader({ params, context }: Route.LoaderArgs) {
 export default function TagPage({ loaderData }: Route.ComponentProps) {
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
-      <p className="text-sm text-slate-500">标签</p>
+      <p className="text-sm text-muted-foreground">标签</p>
       <h1 className="mt-2 text-3xl font-semibold">#{loaderData.tag}</h1>
       <div className="mt-8 grid gap-4">
         {loaderData.posts.map((post) => (
-          <article key={post.id} className="rounded-lg border bg-white p-5">
+          <article key={post.id} className="rounded-lg border bg-card p-5">
             <Link
               className="font-semibold hover:underline"
               to={`/threads/${post.threadId}#post-${post.id}`}
             >
               {post.title}
             </Link>
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-muted-foreground">
               @{post.handle ?? "远端用户"} · {post.publishedAt}
             </p>
             <div
@@ -46,7 +46,7 @@ export default function TagPage({ loaderData }: Route.ComponentProps) {
           </article>
         ))}
         {loaderData.posts.length === 0 ? (
-          <p className="text-slate-500">还没有相关内容。</p>
+          <p className="text-muted-foreground">还没有相关内容。</p>
         ) : null}
       </div>
     </main>

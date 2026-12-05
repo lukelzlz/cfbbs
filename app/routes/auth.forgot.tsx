@@ -42,14 +42,14 @@ export default function ForgotPassword() {
   return (
     <main className="mx-auto max-w-md px-6 py-16">
       <h1 className="text-2xl font-semibold">{t("forgotTitle")}</h1>
-      <p className="mt-2 text-sm text-slate-600">{t("forgotDescription")}</p>
+      <p className="mt-2 text-sm text-muted-foreground">{t("forgotDescription")}</p>
       {actionData && "error" in actionData ? (
-        <p role="alert" className="mt-4 text-sm text-red-700">
+        <p role="alert" className="mt-4 text-sm text-destructive">
           {actionData.error}
         </p>
       ) : null}
       {actionData && "sent" in actionData && actionData.sent ? (
-        <p className="mt-4 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <p className="mt-4 rounded-md bg-success-soft px-3 py-2 text-sm text-success">
           {t("forgotSent")}
         </p>
       ) : null}
@@ -63,7 +63,7 @@ export default function ForgotPassword() {
             className="rounded-md border px-3 py-2"
           />
         </label>
-        <button className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white">
+        <button className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
           {t("forgotSubmit")}
         </button>
       </Form>

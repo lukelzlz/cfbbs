@@ -54,16 +54,16 @@ export default function AdminUsers({ loaderData }: Route.ComponentProps) {
   return (
     <main className="mx-auto max-w-6xl px-6 py-12">
       <header>
-        <p className="text-sm text-slate-500">管理</p>
+        <p className="text-sm text-muted-foreground">管理</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">用户</h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-muted-foreground">
           停用或封禁会立即撤销用户的全部登录会话。
         </p>
       </header>
       {actionData?.error ? (
         <p
           role="alert"
-          className="mt-5 rounded-md bg-red-50 px-4 py-3 text-sm text-red-800"
+          className="mt-5 rounded-md bg-destructive-soft px-4 py-3 text-sm text-destructive-soft-foreground"
         >
           {actionData.error}
         </p>
@@ -83,11 +83,11 @@ export default function AdminUsers({ loaderData }: Route.ComponentProps) {
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <div>
                 <h2 className="font-semibold">{user.name}</h2>
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-muted-foreground">
                   @{user.username ?? "-"} · {user.email}
                 </p>
               </div>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-muted-foreground">
                 {accountStatusLabel(user.status)} ·{" "}
                 {user.emailVerified ? "已验证" : "未验证"}
               </p>
@@ -114,7 +114,7 @@ export default function AdminUsers({ loaderData }: Route.ComponentProps) {
                 placeholder="操作原因"
                 className="rounded-md border px-3 py-2 text-sm"
               />
-              <button className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white">
+              <button className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground">
                 保存状态
               </button>
             </Form>
@@ -122,7 +122,7 @@ export default function AdminUsers({ loaderData }: Route.ComponentProps) {
         ))}
       </ol>
       {loaderData.users.length === 0 ? (
-        <p className="mt-8 text-sm text-slate-500">没有匹配用户。</p>
+        <p className="mt-8 text-sm text-muted-foreground">没有匹配用户。</p>
       ) : null}
     </main>
   );

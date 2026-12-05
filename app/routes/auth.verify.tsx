@@ -32,16 +32,16 @@ export default function VerifyEmail({ loaderData }: Route.ComponentProps) {
   return (
     <main className="mx-auto max-w-md px-6 py-16">
       <h1 className="text-2xl font-semibold">验证邮箱</h1>
-      <p className="mt-2 text-sm text-slate-600">
+      <p className="mt-2 text-sm text-muted-foreground">
         打开邮件中的链接后即可完成验证；没有收到时可以重新发送。
       </p>
       {actionData && "error" in actionData ? (
-        <p role="alert" className="mt-4 text-sm text-red-700">
+        <p role="alert" className="mt-4 text-sm text-destructive">
           {actionData.error}
         </p>
       ) : null}
       {actionData && "sent" in actionData && actionData.sent ? (
-        <p className="mt-4 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <p className="mt-4 rounded-md bg-success-soft px-3 py-2 text-sm text-success">
           验证邮件已发送。
         </p>
       ) : null}
@@ -56,7 +56,7 @@ export default function VerifyEmail({ loaderData }: Route.ComponentProps) {
             className="rounded-md border px-3 py-2"
           />
         </label>
-        <button className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white">
+        <button className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
           重发验证邮件
         </button>
       </Form>
