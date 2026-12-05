@@ -11,6 +11,17 @@ export function nextLikeState(
   return { actorIds, action: "added" as const };
 }
 
+export async function countPostLikes(
+  database: D1Database,
+  postId: string,
+): Promise<number> {
+  const row = await database
+    .prepare("SELECT COUNT(*) AS count FROM post_likes WHERE post_id = ?")
+    .bind(postId)
+    .first<{ count: number }>();
+  return row?.count ?? 0;
+}
+
 export async function togglePostLike(
   database: D1Database,
   postId: string,

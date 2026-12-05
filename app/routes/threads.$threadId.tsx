@@ -10,6 +10,8 @@ import {
 import { useState } from "react";
 
 import type { Route } from "./+types/threads.$threadId";
+import { LikeButton } from "@/components/like-button";
+import { shouldRevalidateAfterLike } from "@/modules/forum/like-revalidation";
 import { MarkdownEditor } from "@/components/markdown-editor";
 import {
   canReplyInForumBoard,
@@ -321,6 +323,12 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   return redirect(`/threads/${thread.id}`);
 }
 
+export function shouldRevalidate(
+  args: Parameters<typeof shouldRevalidateAfterLike>[0],
+) {
+  return shouldRevalidateAfterLike(args);
+}
+
 export default function ThreadPage({ loaderData }: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
   const {
@@ -544,11 +552,12 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
             ) : null}
             {session ? (
               <div className="post-actions">
-                <Form method="post" action={`/posts/${post.id}/like`}>
-                  <button className="post-action">
-                    {post.viewerLiked ? "取消点赞" : "点赞"}（{post.likeCount}）
-                  </button>
-                </Form>
+                <LikeButton
+                  key={`${post.id}-${post.likeCount}-${post.viewerLiked}`}
+                  postId={post.id}
+                  liked={post.viewerLiked}
+                  count={post.likeCount}
+                />
                 <Form method="post" action={`/posts/${post.id}/bookmark`}>
                   <input
                     type="hidden"

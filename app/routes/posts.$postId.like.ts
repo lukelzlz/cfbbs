@@ -1,4 +1,4 @@
-import { redirect } from "react-router";
+import { data, redirect } from "react-router";
 
 import type { Route } from "./+types/posts.$postId.like";
 import {
@@ -7,7 +7,7 @@ import {
 } from "@/modules/forum/access.server";
 import { createNotification } from "@/modules/forum/notifications/service";
 import { loadForumBoard } from "@/modules/forum/read.server";
-import { togglePostLike } from "@/modules/forum/posts/likes";
+import { countPostLikes, togglePostLike } from "@/modules/forum/posts/likes";
 import { toggleOutboundLike } from "@/modules/federation/likes";
 import { requireVerifiedSession } from "@/modules/identity/auth.server";
 import {
@@ -112,7 +112,11 @@ export async function action({ params, request, context }: Route.ActionArgs) {
       postId: post.id,
     });
   }
-  return redirect(`/threads/${post.threadId}`);
+  // Returning the new state lets the thread page update the button in place
+  // and skip the loader revalidation that used to re-render the whole thread
+  // after every like.
+  const likeCount = await countPostLikes(context.cloudflare.env.DB, post.id);
+  return data({ ok: true, liked: result === "added", likeCount });
 }
 
 async function toggleRemotePostLike(
