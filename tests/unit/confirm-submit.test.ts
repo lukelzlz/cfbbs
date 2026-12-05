@@ -19,7 +19,11 @@ vi.mock("react-router", async () => {
   };
 });
 
-import { ConfirmPrompt, ConfirmSubmit } from "@/components/confirm-submit";
+import {
+  ConfirmPrompt,
+  ConfirmSubmit,
+  isConfirmationSatisfied,
+} from "@/components/confirm-submit";
 
 const deleteProps = {
   intent: "delete-account",
@@ -117,5 +121,58 @@ describe("ConfirmSubmit", () => {
 
     expect(html).toContain('name="sessionId"');
     expect(html).toContain('value="session-1"');
+  });
+
+  it("requires the typed phrase before the destructive confirm unlocks", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(ConfirmPrompt, {
+        ...deleteProps,
+        confirmation: {
+          label: "输入你的用户名 @alice 以确认",
+          expected: "alice",
+          placeholder: "alice",
+        },
+        id: "confirm-panel",
+        onCancel: () => {},
+      }),
+    );
+
+    expect(html).toContain('name="confirmation"');
+    expect(html).toContain('type="text"');
+    expect(html).toContain("输入你的用户名 @alice 以确认");
+    // Empty input means only the confirm button is disabled; cancel stays live.
+    expect(html.match(/disabled=""/g)).toHaveLength(1);
+    expect(html).toMatch(
+      /<button[^>]*type="submit"[^>]*disabled=""[^>]*>\s*确认删除账户/,
+    );
+  });
+
+  it("locks the typed confirmation input while submitting", () => {
+    navigation.state = "submitting";
+    const html = renderToStaticMarkup(
+      React.createElement(ConfirmPrompt, {
+        ...deleteProps,
+        confirmation: {
+          label: "输入你的用户名 @alice 以确认",
+          expected: "alice",
+        },
+        id: "confirm-panel",
+        onCancel: () => {},
+      }),
+    );
+
+    // Input + confirm + cancel.
+    expect(html.match(/disabled=""/g)).toHaveLength(3);
+    expect(html).toContain("正在删除…");
+  });
+});
+
+describe("isConfirmationSatisfied", () => {
+  it("matches only the exact phrase, ignoring surrounding whitespace", () => {
+    expect(isConfirmationSatisfied("alice", "alice")).toBe(true);
+    expect(isConfirmationSatisfied("  alice  ", "alice")).toBe(true);
+    expect(isConfirmationSatisfied("alice ", "alice")).toBe(true);
+    expect(isConfirmationSatisfied("alicex", "alice")).toBe(false);
+    expect(isConfirmationSatisfied("", "alice")).toBe(false);
   });
 });

@@ -4,6 +4,10 @@ import type { Route } from "./+types/settings.security";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { authRequest, getSession } from "@/modules/identity/auth.server";
 import {
+  isValidDestructiveConfirmation,
+  REVOKE_ALL_SESSIONS_CONFIRMATION,
+} from "@/modules/identity/destructive-confirmation";
+import {
   listUserSessions,
   revokeAllUserSessions,
   revokeUserSession,
@@ -25,6 +29,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const current = await securityData(request, context.cloudflare.env);
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "");
+  const confirmation = String(form.get("confirmation") ?? "");
   if (intent === "revoke-session") {
     await revokeUserSession(
       context.cloudflare.env.DB,
@@ -34,6 +39,18 @@ export async function action({ request, context }: Route.ActionArgs) {
     return redirect("/settings/security");
   }
   if (intent === "revoke-all") {
+    if (
+      !isValidDestructiveConfirmation({
+        intent,
+        confirmation,
+        username: current.session.user.username ?? "",
+      })
+    ) {
+      return data(
+        { error: "确认文字不匹配，未退出任何设备。" },
+        { status: 400 },
+      );
+    }
     await revokeAllUserSessions(
       context.cloudflare.env.DB,
       current.session.user.id,
@@ -64,6 +81,15 @@ export async function action({ request, context }: Route.ActionArgs) {
     return redirect("/settings/security?changed=1");
   }
   if (intent === "delete-account") {
+    if (
+      !isValidDestructiveConfirmation({
+        intent,
+        confirmation,
+        username: current.session.user.username ?? "",
+      })
+    ) {
+      return data({ error: "用户名不匹配，账户未删除。" }, { status: 400 });
+    }
     try {
       await softDeleteUser(context.cloudflare.env.DB, {
         actorUserId: current.session.user.id,
@@ -124,6 +150,11 @@ export default function SecuritySettings({ loaderData }: Route.ComponentProps) {
             confirmLabel="确认撤销全部会话"
             pendingLabel="正在退出所有设备…"
             warning="所有设备（包括当前设备）会立即退出登录，需要重新输入密码。"
+            confirmation={{
+              label: `输入「${REVOKE_ALL_SESSIONS_CONFIRMATION}」以确认`,
+              expected: REVOKE_ALL_SESSIONS_CONFIRMATION,
+              placeholder: REVOKE_ALL_SESSIONS_CONFIRMATION,
+            }}
             triggerClassName="text-destructive text-sm hover:underline"
           />
         </div>
@@ -164,6 +195,11 @@ export default function SecuritySettings({ loaderData }: Route.ComponentProps) {
             confirmLabel="确认删除账户"
             pendingLabel="正在删除…"
             warning="账户会被软删除并立即退出所有设备，此操作不可撤销。历史内容仍保留必要的联邦关联。"
+            confirmation={{
+              label: `输入你的用户名 @${loaderData.session.user.username ?? ""} 以确认`,
+              expected: loaderData.session.user.username ?? "",
+              placeholder: loaderData.session.user.username ?? "",
+            }}
             triggerClassName="border-destructive-border text-destructive hover:bg-destructive/10 rounded-md border px-4 py-2.5 text-sm"
           />
         </div>
