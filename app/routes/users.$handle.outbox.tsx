@@ -39,7 +39,7 @@ export default function UserOutbox({ loaderData }: Route.ComponentProps) {
           {posts.map((post) => (
             <li key={post.id}>
               <Link
-                className="text-blue-700 hover:underline"
+                className="text-link hover:underline"
                 to={`/objects/${post.id}`}
               >
                 {post.publishedAt.slice(0, 16).replace("T", " ")}
@@ -48,7 +48,7 @@ export default function UserOutbox({ loaderData }: Route.ComponentProps) {
           ))}
         </ol>
       ) : (
-        <p className="mt-8 text-sm text-slate-500">暂无公开动态。</p>
+        <p className="mt-8 text-sm text-muted-foreground">暂无公开动态。</p>
       )}
     </main>
   );

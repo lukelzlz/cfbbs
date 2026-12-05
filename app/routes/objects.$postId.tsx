@@ -47,7 +47,7 @@ export default function PublicNote({ loaderData }: Route.ComponentProps) {
           {post.attachments.map((attachment) => (
             <li key={attachment.url}>
               <a
-                className="text-blue-700 hover:underline"
+                className="text-link hover:underline"
                 href={attachment.url}
                 rel="nofollow ugc noopener"
               >
