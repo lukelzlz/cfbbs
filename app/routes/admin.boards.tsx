@@ -121,16 +121,16 @@ export default function BoardAdministration({
   return (
     <main className="mx-auto max-w-6xl px-6 py-12">
       <header>
-        <p className="text-sm text-slate-500">管理</p>
+        <p className="text-sm text-muted-foreground">管理</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">板块</h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-muted-foreground">
           私有板块及其后代不会进入公开搜索或联邦投递。
         </p>
       </header>
       {actionData?.error ? (
         <p
           role="alert"
-          className="mt-5 rounded-md bg-red-50 px-4 py-3 text-sm text-red-800"
+          className="mt-5 rounded-md bg-destructive-soft px-4 py-3 text-sm text-destructive-soft-foreground"
         >
           {actionData.error}
         </p>
@@ -217,7 +217,7 @@ export default function BoardAdministration({
               className="rounded-md border px-3 py-2"
             />
           </label>
-          <button className="w-fit rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">
+          <button className="w-fit rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
             创建板块
           </button>
         </Form>
@@ -231,7 +231,7 @@ export default function BoardAdministration({
               <li key={board.id} className="rounded-lg border p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="font-semibold">{board.title}</h3>
-                  <p className="text-xs text-slate-500">{board.slug}</p>
+                  <p className="text-xs text-muted-foreground">{board.slug}</p>
                 </div>
                 <div className="mt-4 grid gap-3 text-sm lg:grid-cols-4">
                   <Form method="post" className="grid gap-1">
@@ -250,7 +250,7 @@ export default function BoardAdministration({
                         </option>
                       ))}
                     </select>
-                    <button className="text-left text-blue-700 hover:underline">
+                    <button className="text-left text-link hover:underline">
                       保存位置
                     </button>
                   </Form>
@@ -269,7 +269,7 @@ export default function BoardAdministration({
                         </option>
                       ))}
                     </select>
-                    <button className="text-left text-blue-700 hover:underline">
+                    <button className="text-left text-link hover:underline">
                       保存模式
                     </button>
                   </Form>
@@ -288,7 +288,7 @@ export default function BoardAdministration({
                         </option>
                       ))}
                     </select>
-                    <button className="text-left text-blue-700 hover:underline">
+                    <button className="text-left text-link hover:underline">
                       保存可见性
                     </button>
                   </Form>
@@ -303,7 +303,7 @@ export default function BoardAdministration({
                       step={1}
                       className="rounded-md border px-2 py-1.5"
                     />
-                    <button className="text-left text-blue-700 hover:underline">
+                    <button className="text-left text-link hover:underline">
                       保存排序
                     </button>
                   </Form>
@@ -312,7 +312,7 @@ export default function BoardAdministration({
             ))}
           </ul>
         ) : (
-          <p className="mt-4 text-sm text-slate-500">尚无板块。</p>
+          <p className="mt-4 text-sm text-muted-foreground">尚无板块。</p>
         )}
       </section>
     </main>

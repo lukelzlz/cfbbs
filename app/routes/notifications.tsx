@@ -106,14 +106,14 @@ export default function Notifications({ loaderData }: Route.ComponentProps) {
         <h1 className="text-3xl font-semibold tracking-tight">通知</h1>
         <div className="flex gap-3 text-sm">
           <Link
-            className="text-blue-700 hover:underline"
+            className="text-link hover:underline"
             to="/notifications?filter=unread"
           >
             只看未读
           </Link>
           <Form method="post">
             <input type="hidden" name="intent" value="mark-all-read" />
-            <button className="text-slate-600 hover:text-slate-950">
+            <button className="text-muted-foreground hover:text-foreground">
               全部标为已读
             </button>
           </Form>
@@ -128,19 +128,19 @@ export default function Notifications({ loaderData }: Route.ComponentProps) {
                 : null;
             return (
               <li key={notification.id} className="py-4">
-                <p className="text-sm text-slate-700">
+                <p className="text-sm text-foreground">
                   {notification.preview.author || "有人"}{" "}
                   {notificationLabel(notification.type)}
                   {notification.preview.boardTitle
                     ? ` · ${notification.preview.boardTitle}`
                     : ""}
                 </p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-muted-foreground">
                   {notification.createdAt.slice(0, 16).replace("T", " ")}
                 </p>
                 <div className="mt-3 flex gap-4 text-sm">
                   {target ? (
-                    <Link className="text-blue-700 hover:underline" to={target}>
+                    <Link className="text-link hover:underline" to={target}>
                       查看
                     </Link>
                   ) : null}
@@ -151,7 +151,7 @@ export default function Notifications({ loaderData }: Route.ComponentProps) {
                         name="notificationId"
                         value={notification.id}
                       />
-                      <button className="text-slate-600 hover:text-slate-950">
+                      <button className="text-muted-foreground hover:text-foreground">
                         标为已读
                       </button>
                     </Form>
@@ -162,11 +162,11 @@ export default function Notifications({ loaderData }: Route.ComponentProps) {
           })}
         </ol>
       ) : (
-        <p className="mt-8 text-sm text-slate-500">暂无通知。</p>
+        <p className="mt-8 text-sm text-muted-foreground">暂无通知。</p>
       )}
       {loaderData.nextCursor ? (
         <Link
-          className="mt-5 inline-block text-sm text-blue-700 hover:underline"
+          className="mt-5 inline-block text-sm text-link hover:underline"
           to={`/notifications?${loaderData.unreadOnly ? "filter=unread&" : ""}cursor=${loaderData.nextCursor}`}
         >
           加载更多通知

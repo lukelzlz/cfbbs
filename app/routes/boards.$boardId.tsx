@@ -201,16 +201,16 @@ export default function BoardPage({ loaderData }: Route.ComponentProps) {
   const navigation = useNavigation();
   return (
     <main className="mx-auto max-w-4xl px-6 py-12">
-      <p className="text-sm text-slate-500">板块</p>
+      <p className="text-sm text-muted-foreground">板块</p>
       <h1 className="mt-1 text-3xl font-semibold tracking-tight">
         {board.title}
       </h1>
       {board.description ? (
-        <p className="mt-3 text-slate-600">{board.description}</p>
+        <p className="mt-3 text-muted-foreground">{board.description}</p>
       ) : null}
 
       {requiresVerification ? (
-        <p className="mt-8 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="mt-8 rounded-md border border-warning-border bg-warning-soft px-4 py-3 text-sm text-warning">
           请先验证邮箱后再发布主题。{" "}
           <Link
             className="font-medium underline"
@@ -223,7 +223,7 @@ export default function BoardPage({ loaderData }: Route.ComponentProps) {
         <section id="create-thread" className="mt-10 rounded-lg border p-5">
           <h2 className="font-semibold">发布主题</h2>
           {actionData?.error ? (
-            <p role="alert" className="mt-3 text-sm text-red-700">
+            <p role="alert" className="mt-3 text-sm text-destructive">
               {actionData.error}
             </p>
           ) : null}
@@ -278,19 +278,19 @@ export default function BoardPage({ loaderData }: Route.ComponentProps) {
             </details>
             <button
               disabled={navigation.state !== "idle"}
-              className="w-fit rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60"
+              className="w-fit rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-wait disabled:opacity-60"
             >
               {navigation.state === "submitting" ? "正在发布…" : "发布主题"}
             </button>
           </Form>
         </section>
       ) : session ? (
-        <p className="mt-8 text-sm text-slate-500">
+        <p className="mt-8 text-sm text-muted-foreground">
           您没有在此板块发布主题的权限。
         </p>
       ) : (
-        <p className="mt-8 text-sm text-slate-500">
-          <Link className="text-blue-700 hover:underline" to="/auth/login">
+        <p className="mt-8 text-sm text-muted-foreground">
+          <Link className="text-link hover:underline" to="/auth/login">
             登录
           </Link>
           后可参与讨论。
@@ -304,12 +304,12 @@ export default function BoardPage({ loaderData }: Route.ComponentProps) {
             {threads.results.map((thread) => (
               <li key={thread.id} className="py-4">
                 <Link
-                  className="font-medium hover:text-blue-700"
+                  className="font-medium hover:text-link-hover"
                   to={`/threads/${thread.id}`}
                 >
                   {thread.title}
                 </Link>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 text-sm text-muted-foreground">
                   {thread.authorName ?? thread.authorHandle ?? "未署名用户"} ·{" "}
                   {thread.replyCount} 条回复 ·{" "}
                   {thread.activityAt.slice(0, 16).replace("T", " ")}
@@ -318,11 +318,11 @@ export default function BoardPage({ loaderData }: Route.ComponentProps) {
             ))}
           </ol>
         ) : (
-          <p className="mt-4 text-sm text-slate-500">暂无可见主题。</p>
+          <p className="mt-4 text-sm text-muted-foreground">暂无可见主题。</p>
         )}
         {threads.nextCursor ? (
           <Link
-            className="mt-4 inline-block text-sm text-blue-700 hover:underline"
+            className="mt-4 inline-block text-sm text-link hover:underline"
             to={`?cursor=${threads.nextCursor}`}
           >
             加载更多主题

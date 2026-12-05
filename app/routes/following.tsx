@@ -69,19 +69,19 @@ export default function Following({ loaderData }: Route.ComponentProps) {
     <main className="mx-auto max-w-3xl px-6 py-12">
       <div className="flex items-baseline justify-between gap-4">
         <div>
-          <p className="text-sm text-slate-500">来自已关注账号的公开内容</p>
+          <p className="text-sm text-muted-foreground">来自已关注账号的公开内容</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight">
             我的关注
           </h1>
         </div>
         <div className="flex gap-4 text-sm">
           <Link
-            className="text-blue-700 hover:underline"
+            className="text-link hover:underline"
             to="/settings/actor-preferences"
           >
             管理已隐藏账号
           </Link>
-          <Link className="text-blue-700 hover:underline" to="/">
+          <Link className="text-link hover:underline" to="/">
             返回论坛
           </Link>
         </div>
@@ -93,17 +93,17 @@ export default function Following({ loaderData }: Route.ComponentProps) {
               key={`${note.source}:${note.itemId}`}
               className="rounded-lg border p-5"
             >
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-500">
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                 {note.actorUri ? (
                   <a
-                    className="hover:text-blue-700 hover:underline"
+                    className="hover:text-link-hover hover:underline"
                     href={note.actorUri}
                   >
                     {note.actorName || note.actorUri}
                   </a>
                 ) : (
                   <Link
-                    className="hover:text-blue-700 hover:underline"
+                    className="hover:text-link-hover hover:underline"
                     to={`/users/${note.actorHandle}`}
                   >
                     {note.actorName || note.actorHandle}
@@ -119,7 +119,7 @@ export default function Following({ loaderData }: Route.ComponentProps) {
               />
               <MediaGallery attachments={note.attachments} />
               <a
-                className="mt-4 inline-block text-xs text-slate-500 hover:text-blue-700 hover:underline"
+                className="mt-4 inline-block text-xs text-muted-foreground hover:text-link-hover hover:underline"
                 href={
                   note.source === "remote"
                     ? note.objectUri
@@ -146,7 +146,7 @@ export default function Following({ loaderData }: Route.ComponentProps) {
                   <option value="muted">静音账号</option>
                   <option value="blocked">屏蔽账号</option>
                 </select>
-                <button className="ml-2 text-xs text-slate-500 hover:text-blue-700 hover:underline">
+                <button className="ml-2 text-xs text-muted-foreground hover:text-link-hover hover:underline">
                   保存
                 </button>
               </Form>
@@ -154,13 +154,13 @@ export default function Following({ loaderData }: Route.ComponentProps) {
           ))}
         </ol>
       ) : (
-        <p className="mt-10 rounded-lg border border-dashed p-8 text-center text-sm text-slate-500">
+        <p className="mt-10 rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
           尚未收到已关注账号的公开动态。
         </p>
       )}
       {loaderData.nextCursor ? (
         <Link
-          className="mt-5 inline-block text-sm text-blue-700 hover:underline"
+          className="mt-5 inline-block text-sm text-link hover:underline"
           to={`/following?cursor=${loaderData.nextCursor}`}
         >
           加载更多动态
