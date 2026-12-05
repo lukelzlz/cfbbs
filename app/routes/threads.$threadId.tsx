@@ -30,8 +30,13 @@ import { validateAttachmentIds } from "@/modules/media";
 import {
   assembleForumPostViews,
   loadForumThreadPostView,
-  type ForumPostView,
 } from "@/modules/forum/posts/views.server";
+import {
+  createReplyUiState,
+  replySubmissionAccepted,
+  replyUiReducer,
+  type ReplyActionResult,
+} from "@/modules/forum/reply-ui";
 import {
   getSession,
   requireVerifiedSession,
@@ -316,10 +321,6 @@ export function shouldRevalidate(
   return shouldRevalidateAfterForumAction(args);
 }
 
-type ReplyActionResult =
-  | { ok: true; post: ForumPostView }
-  | { error: string };
-
 type QuoteTarget = { postId: string; uri: string; title: string };
 
 type ComposerTarget = {
@@ -333,36 +334,25 @@ type ComposerTarget = {
   generation: string;
 };
 
-type ReplyUiState = {
-  appendedPosts: ForumPostView[];
-  notice: string | null;
-  lastReplyId: string | null;
-  submissionId: string;
-};
-
-type ReplyUiAction = {
-  type: "replyCreated";
-  post: ForumPostView;
-  appendToPage: boolean;
-  nextSubmissionId: string;
-};
-
-function replyUiReducer(
-  state: ReplyUiState,
-  action: ReplyUiAction,
-): ReplyUiState {
-  if (state.lastReplyId === action.post.id) return state;
-  return {
-    appendedPosts: action.appendToPage
-      ? [...state.appendedPosts, action.post]
-      : state.appendedPosts,
-    notice: action.appendToPage ? null : "已发布，刷新页面后可看到。",
-    lastReplyId: action.post.id,
-    submissionId: action.nextSubmissionId,
-  };
+export default function ThreadPage({ loaderData }: Route.ComponentProps) {
+  const [searchParams] = useSearchParams();
+  const cursor = searchParams.get("cursor") ?? "";
+  // Pagination swaps the posts slice underneath the component. Keying the
+  // page on thread + cursor remounts on every page change, dropping locally
+  // appended replies so they cannot be appended to a different page.
+  return (
+    <ThreadPageContent
+      key={`${loaderData.thread.id}:${cursor}`}
+      loaderData={loaderData}
+    />
+  );
 }
 
-export default function ThreadPage({ loaderData }: Route.ComponentProps) {
+function ThreadPageContent({
+  loaderData,
+}: {
+  loaderData: Route.ComponentProps["loaderData"];
+}) {
   const {
     board,
     thread,
@@ -383,12 +373,11 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
     quote: null,
     generation: "",
   });
-  const [replyUi, dispatchReplyUi] = useReducer(replyUiReducer, {
-    appendedPosts: [],
-    notice: null,
-    lastReplyId: null,
-    submissionId: crypto.randomUUID(),
-  });
+  const [replyUi, dispatchReplyUi] = useReducer(
+    replyUiReducer,
+    undefined,
+    () => createReplyUiState(),
+  );
   const [searchParams] = useSearchParams();
   const notice = searchParams.get("error");
   const draftKey = draftStorageKey(session?.user.id, `reply:${thread.id}`);
@@ -421,19 +410,17 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
   useEffect(() => {
     if (replyFetcher.state !== "idle") return;
     const result = replyFetcher.data;
-    if (!result || !("post" in result)) return;
+    if (!replySubmissionAccepted(result)) return;
     // The redirect used to drop the saved draft; the fetcher keeps the page
     // mounted, so clearing the draft is the one external side effect left.
     clearLocalDraft(draftKey);
-    // New posts sort last by published_at. Only the final page has room for
-    // them; on an earlier page the reply belongs past the current slice, so it
-    // is reported instead of inserted out of order.
+    // The reducer only appends on the final page; earlier pages show a notice
+    // pointing at where the reply actually landed.
     dispatchReplyUi({
-      type: "replyCreated",
-      post: result.post,
-      appendToPage:
-        nextCursor === null &&
-        !posts.some((post) => post.id === result.post.id),
+      type: "settled",
+      result,
+      nextCursor,
+      loadedPostIds: posts.map((post) => post.id),
       nextSubmissionId: crypto.randomUUID(),
     });
   }, [draftKey, nextCursor, posts, replyFetcher.data, replyFetcher.state]);
@@ -806,7 +793,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
             </p>
           ) : null}
           <replyFetcher.Form
-            key={replyGeneration || "initial"}
+            key={replyUi.composerVersion}
             method="post"
             id="reply-composer"
             className="mt-4 grid gap-4"

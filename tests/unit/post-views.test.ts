@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { assembleForumPostViews } from "@/modules/forum/posts/views.server";
+import {
+  assembleForumPostViews,
+  loadForumThreadPostView,
+} from "@/modules/forum/posts/views.server";
 import type { ForumPost } from "@/modules/forum/read.server";
 
 type Row = Record<string, unknown>;
@@ -154,6 +157,138 @@ describe("assembleForumPostViews", () => {
       poll: null,
       reactions: [],
       quoteUri: null,
+    });
+  });
+});
+
+describe("loadForumThreadPostView", () => {
+  function threadPostDatabase(postRow: Row, rows: Parameters<typeof viewDatabase>[0]) {
+    const queries: string[] = [];
+    return {
+      queries,
+      database: {
+        prepare(sql: string) {
+          queries.push(sql);
+          const all = viewDatabase(rows).database.prepare(sql);
+          return {
+            bind() {
+              return {
+                first: async () =>
+                  sql.includes("posts.thread_id = ? AND posts.id = ?")
+                    ? postRow
+                    : null,
+                all: async () => {
+                  const bound = all.bind() as {
+                    all: () => Promise<{ results: Row[] }>;
+                  };
+                  return bound.all();
+                },
+              };
+            },
+          };
+        },
+      } as unknown as D1Database,
+    };
+  }
+
+  it("returns the full thread-page shape for a single post", async () => {
+    const postRow: Row = {
+      ...post,
+      likeCount: 3,
+      viewerLiked: true,
+      viewerBookmarked: true,
+    };
+    const { database, queries } = threadPostDatabase(postRow, {
+      attachments: [
+        {
+          postId: "post-1",
+          id: "media-1",
+          contentType: "image/png",
+          originalFilename: "a.png",
+          kind: "image",
+          byteSize: 123,
+        },
+      ],
+      polls: [{ postId: "post-1", multiple: 0, closesAt: null }],
+      pollOptions: [
+        {
+          postId: "post-1",
+          id: "option-1",
+          label: "A",
+          position: 0,
+          votes: 2,
+        },
+      ],
+      pollVotes: [{ postId: "post-1" }],
+      reactions: [
+        {
+          postId: "post-1",
+          emoji: "👍",
+          customEmojiUrl: null,
+          count: 1,
+          viewerCount: 1,
+        },
+      ],
+      quotes: [{ postId: "post-1", targetUri: "https://remote.test/note/1" }],
+    });
+
+    const view = await loadForumThreadPostView(
+      database,
+      "https://bbs.test",
+      {
+        threadId: "thread-1",
+        postId: "post-1",
+        includePrivate: true,
+        viewerUserId: "user-1",
+      },
+    );
+
+    // The row query must project the same columns the thread list renders. If
+    // `parentRenderedHtml` (or the moderation visibility guards) disappear
+    // from the projection, the action's post stops matching a fresh load.
+    const postQuery = queries.find((sql) =>
+      sql.includes("posts.thread_id = ? AND posts.id = ?"),
+    );
+    expect(postQuery).toContain(
+      "parent_post.rendered_html AS parentRenderedHtml",
+    );
+    expect(postQuery).toContain("posts.state = 'published'");
+    expect(postQuery).toContain("federation_actors.blocked_at IS NULL");
+    expect(postQuery).toContain("user_actor_preferences.user_id = ?");
+
+    expect(view).toMatchObject({
+      id: "post-1",
+      visibility: "public",
+      parentRenderedHtml: "<p>parent</p>",
+      likeCount: 3,
+      viewerLiked: true,
+      viewerBookmarked: true,
+      attachments: [
+        {
+          id: "media-1",
+          url: "https://bbs.test/media/media-1",
+          contentType: "image/png",
+          originalFilename: "a.png",
+          kind: "image",
+          byteSize: 123,
+        },
+      ],
+      poll: {
+        postId: "post-1",
+        multiple: false,
+        closesAt: null,
+        hasVoted: true,
+        options: [{ id: "option-1", label: "A", position: 0, votes: 2 }],
+      },
+      reactions: [
+        {
+          emoji: "👍",
+          count: 1,
+          viewerReacted: true,
+          customEmojiUrl: null,
+        },
+      ],
+      quoteUri: "https://remote.test/note/1",
     });
   });
 });
