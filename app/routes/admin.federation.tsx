@@ -168,9 +168,9 @@ export default function FederationAdministration({
   return (
     <main className="mx-auto max-w-6xl px-6 py-12">
       <header>
-        <p className="text-sm text-slate-500">管理</p>
+        <p className="text-sm text-muted-foreground">管理</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">联邦审核</h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-muted-foreground">
           实例与账号封禁会立刻阻止新的入站内容和未完成的定向投递。
         </p>
       </header>
@@ -178,7 +178,7 @@ export default function FederationAdministration({
       {actionData?.error ? (
         <p
           role="alert"
-          className="mt-5 rounded-md bg-red-50 px-4 py-3 text-sm text-red-800"
+          className="mt-5 rounded-md bg-destructive-soft px-4 py-3 text-sm text-destructive-soft-foreground"
         >
           {actionData.error}
         </p>
@@ -222,13 +222,13 @@ export default function FederationAdministration({
                   className="rounded-md border px-3 py-2"
                 />
               </label>
-              <button className="self-end rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">
+              <button className="self-end rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
                 保存
               </button>
             </Form>
             <div className="mt-6 overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b text-slate-500">
+                <thead className="border-b text-muted-foreground">
                   <tr>
                     <th className="py-2 pr-4">域名</th>
                     <th className="py-2 pr-4">策略</th>
@@ -241,17 +241,17 @@ export default function FederationAdministration({
                     <tr key={policy.id} className="border-b last:border-0">
                       <td className="py-3 pr-4 font-medium">{policy.domain}</td>
                       <td className="py-3 pr-4">{policy.state}</td>
-                      <td className="py-3 pr-4 text-slate-600">
+                      <td className="py-3 pr-4 text-muted-foreground">
                         {policy.reason || "—"}
                       </td>
-                      <td className="py-3 text-slate-500">
+                      <td className="py-3 text-muted-foreground">
                         {timestamp(policy.updatedAt)}
                       </td>
                     </tr>
                   ))}
                   {loaderData.policies.length === 0 ? (
                     <tr>
-                      <td className="py-4 text-slate-500" colSpan={4}>
+                      <td className="py-4 text-muted-foreground" colSpan={4}>
                         尚未配置实例策略。
                       </td>
                     </tr>
@@ -263,12 +263,12 @@ export default function FederationAdministration({
 
           <section className="mt-6 rounded-lg border p-5">
             <h2 className="text-lg font-semibold">自动隔离</h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-muted-foreground">
               异常速率或重复拒绝会触发 24 小时隔离；可在确认后提前解除。
             </p>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b text-slate-500">
+                <thead className="border-b text-muted-foreground">
                   <tr>
                     <th className="py-2 pr-4">账号</th>
                     <th className="py-2 pr-4">原因</th>
@@ -285,10 +285,10 @@ export default function FederationAdministration({
                       <td className="max-w-xs truncate py-3 pr-4">
                         {quarantine.actorUri}
                       </td>
-                      <td className="py-3 pr-4 text-slate-600">
+                      <td className="py-3 pr-4 text-muted-foreground">
                         {quarantine.reason}
                       </td>
-                      <td className="py-3 pr-4 text-slate-500">
+                      <td className="py-3 pr-4 text-muted-foreground">
                         {timestamp(quarantine.expiresAt)}
                       </td>
                       <td className="py-3">
@@ -303,7 +303,7 @@ export default function FederationAdministration({
                             name="actorUri"
                             value={quarantine.actorUri}
                           />
-                          <button className="text-sm text-blue-700 hover:underline">
+                          <button className="text-sm text-link hover:underline">
                             解除隔离
                           </button>
                         </Form>
@@ -312,7 +312,7 @@ export default function FederationAdministration({
                   ))}
                   {loaderData.quarantines.length === 0 ? (
                     <tr>
-                      <td className="py-4 text-slate-500" colSpan={4}>
+                      <td className="py-4 text-muted-foreground" colSpan={4}>
                         当前没有自动隔离账号。
                       </td>
                     </tr>
@@ -324,12 +324,12 @@ export default function FederationAdministration({
 
           <section className="mt-6 rounded-lg border p-5">
             <h2 className="text-lg font-semibold">远端账号</h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-muted-foreground">
               封禁会隐藏该账号已经写入本地主题的回复；解除封禁不会自动恢复它们。
             </p>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b text-slate-500">
+                <thead className="border-b text-muted-foreground">
                   <tr>
                     <th className="py-2 pr-4">账号</th>
                     <th className="py-2 pr-4">状态</th>
@@ -345,7 +345,7 @@ export default function FederationAdministration({
                           {actor.name || actor.handle}
                         </span>
                         <a
-                          className="text-xs text-blue-700 hover:underline"
+                          className="text-xs text-link hover:underline"
                           href={actor.uri}
                         >
                           {actor.uri}
@@ -354,7 +354,7 @@ export default function FederationAdministration({
                       <td className="py-3 pr-4">
                         {actor.blockedAt ? "已封禁" : "正常"}
                       </td>
-                      <td className="py-3 pr-4 text-slate-500">
+                      <td className="py-3 pr-4 text-muted-foreground">
                         {timestamp(actor.updatedAt)}
                       </td>
                       <td className="py-3">
@@ -371,7 +371,7 @@ export default function FederationAdministration({
                             name="actorId"
                             value={actor.id}
                           />
-                          <button className="text-sm text-blue-700 hover:underline">
+                          <button className="text-sm text-link hover:underline">
                             {actor.blockedAt ? "解除封禁" : "封禁"}
                           </button>
                         </Form>
@@ -380,7 +380,7 @@ export default function FederationAdministration({
                   ))}
                   {loaderData.actors.length === 0 ? (
                     <tr>
-                      <td className="py-4 text-slate-500" colSpan={4}>
+                      <td className="py-4 text-muted-foreground" colSpan={4}>
                         尚未发现远端账号。
                       </td>
                     </tr>
@@ -394,7 +394,7 @@ export default function FederationAdministration({
             <h2 className="text-lg font-semibold">投递诊断</h2>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b text-slate-500">
+                <thead className="border-b text-muted-foreground">
                   <tr>
                     <th className="py-2 pr-4">活动</th>
                     <th className="py-2 pr-4">状态</th>
@@ -409,7 +409,7 @@ export default function FederationAdministration({
                         <span className="font-medium">
                           {delivery.activityType}
                         </span>
-                        <span className="ml-2 text-slate-500">
+                        <span className="ml-2 text-muted-foreground">
                           {delivery.aggregateType}
                         </span>
                       </td>
@@ -419,14 +419,14 @@ export default function FederationAdministration({
                         {delivery.pendingCount ?? 0}，失败{" "}
                         {delivery.failedCount ?? 0}）
                       </td>
-                      <td className="max-w-md py-3 text-slate-600">
+                      <td className="max-w-md py-3 text-muted-foreground">
                         {delivery.lastError || "—"}
                       </td>
                     </tr>
                   ))}
                   {loaderData.diagnostics.length === 0 ? (
                     <tr>
-                      <td className="py-4 text-slate-500" colSpan={4}>
+                      <td className="py-4 text-muted-foreground" colSpan={4}>
                         暂无投递记录。
                       </td>
                     </tr>
@@ -443,7 +443,7 @@ export default function FederationAdministration({
           <h2 className="text-lg font-semibold">待处理举报</h2>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b text-slate-500">
+              <thead className="border-b text-muted-foreground">
                 <tr>
                   <th className="py-2 pr-4">原因</th>
                   <th className="py-2 pr-4">帖子</th>
@@ -458,7 +458,7 @@ export default function FederationAdministration({
                     <td className="py-3 pr-4 font-mono text-xs">
                       {report.postId}
                     </td>
-                    <td className="py-3 pr-4 text-slate-500">
+                    <td className="py-3 pr-4 text-muted-foreground">
                       {timestamp(report.createdAt)}
                     </td>
                     <td className="py-3">
@@ -474,7 +474,7 @@ export default function FederationAdministration({
                             name="reportId"
                             value={report.id}
                           />
-                          <button className="text-blue-700 hover:underline">
+                          <button className="text-link hover:underline">
                             处理
                           </button>
                         </Form>
@@ -489,7 +489,7 @@ export default function FederationAdministration({
                             name="reportId"
                             value={report.id}
                           />
-                          <button className="text-slate-600 hover:underline">
+                          <button className="text-muted-foreground hover:underline">
                             驳回
                           </button>
                         </Form>
@@ -499,7 +499,7 @@ export default function FederationAdministration({
                 ))}
                 {loaderData.reports.length === 0 ? (
                   <tr>
-                    <td className="py-4 text-slate-500" colSpan={4}>
+                    <td className="py-4 text-muted-foreground" colSpan={4}>
                       暂无待处理举报。
                     </td>
                   </tr>
@@ -518,18 +518,18 @@ export default function FederationAdministration({
               {loaderData.auditLogs.map((entry) => (
                 <li key={entry.id} className="py-3 text-sm">
                   <span className="font-medium">{entry.action}</span>
-                  <span className="ml-2 text-slate-500">
+                  <span className="ml-2 text-muted-foreground">
                     {entry.targetType} · {entry.targetId} ·{" "}
                     {timestamp(entry.createdAt)}
                   </span>
-                  <code className="mt-1 block text-xs break-all text-slate-500">
+                  <code className="mt-1 block text-xs break-all text-muted-foreground">
                     {entry.metadata}
                   </code>
                 </li>
               ))}
             </>
             {loaderData.auditLogs.length === 0 ? (
-              <li className="py-4 text-sm text-slate-500">暂无审计记录。</li>
+              <li className="py-4 text-sm text-muted-foreground">暂无审计记录。</li>
             ) : null}
           </ol>
         </section>

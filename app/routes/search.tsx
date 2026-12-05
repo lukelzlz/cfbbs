@@ -233,12 +233,12 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
     <main className="mx-auto max-w-3xl px-6 py-12">
       <div className="flex items-baseline justify-between gap-4">
         <div>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             检索公开的本地内容，或查询完整的远端 handle / HTTPS URL
           </p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight">搜索</h1>
         </div>
-        <Link className="text-sm text-blue-700 hover:underline" to="/">
+        <Link className="text-sm text-link hover:underline" to="/">
           返回论坛
         </Link>
       </div>
@@ -254,28 +254,28 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
           placeholder="搜索主题或回复"
           className="min-w-0 flex-1 rounded-md border px-3 py-2"
         />
-        <button className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+        <button className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
           <SearchIcon className="size-4" />
           搜索
         </button>
       </Form>
       {actionData?.error ? (
-        <p role="alert" className="mt-4 text-sm text-red-700">
+        <p role="alert" className="mt-4 text-sm text-destructive">
           {actionData.error}
         </p>
       ) : null}
       {loaderData.remoteLookup ? (
         <section className="mt-8 rounded-lg border p-5" aria-live="polite">
-          <p className="text-sm text-slate-500">远端 ActivityPub 资源</p>
+          <p className="text-sm text-muted-foreground">远端 ActivityPub 资源</p>
           <h2 className="mt-1 text-lg font-semibold">
             {loaderData.remoteLookup.name}
           </h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-muted-foreground">
             {loaderData.remoteLookup.kind === "actor" ? "账号" : "对象"} ·{" "}
             {loaderData.remoteLookup.type}
           </p>
           <a
-            className="mt-3 inline-block text-sm text-blue-700 hover:underline"
+            className="mt-3 inline-block text-sm text-link hover:underline"
             href={loaderData.remoteLookup.url}
           >
             {loaderData.remoteLookup.url}
@@ -292,7 +292,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
                     : "follow-remote"
                 }
               />
-              <button className="rounded-md border px-3 py-1.5 text-sm hover:bg-slate-50">
+              <button className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted">
                 {loaderData.followingRemote ? "取消关注" : "关注这个远端账号"}
               </button>
             </Form>
@@ -300,35 +300,35 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
         </section>
       ) : null}
       {loaderData.remoteLookupError ? (
-        <p role="alert" className="mt-8 text-sm text-red-700">
+        <p role="alert" className="mt-8 text-sm text-destructive">
           {loaderData.remoteLookupError}
         </p>
       ) : null}
       {loaderData.searchError ? (
         <p
           role="alert"
-          className="mt-8 rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+          className="mt-8 rounded-md border border-destructive-border bg-destructive-soft p-4 text-sm text-destructive-soft-foreground"
         >
           {loaderData.searchError}
         </p>
       ) : null}
       {loaderData.results.length > 0 ? (
         <section className="mt-8">
-          <h2 className="text-sm font-medium text-slate-500">本地结果</h2>
+          <h2 className="text-sm font-medium text-muted-foreground">本地结果</h2>
           <ol className="mt-4 space-y-4">
             {loaderData.results.map((result) => (
               <li key={result.postId} className="rounded-lg border p-4">
                 <Link
-                  className="font-medium text-blue-700 hover:underline"
+                  className="font-medium text-link hover:underline"
                   to={`/threads/${result.threadId}#post-${result.postId}`}
                 >
                   {result.title}
                 </Link>
-                <p className="mt-1 line-clamp-2 text-sm text-slate-600">
+                <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
                   {result.excerpt}
                 </p>
                 <time
-                  className="mt-2 block text-xs text-slate-500"
+                  className="mt-2 block text-xs text-muted-foreground"
                   dateTime={result.publishedAt}
                 >
                   {result.publishedAt.slice(0, 16).replace("T", " ")}
@@ -341,15 +341,15 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
         searched &&
         !loaderData.remoteLookup &&
         !loaderData.remoteLookupError ? (
-        <p className="mt-8 text-sm text-slate-500">没有找到匹配的本地内容。</p>
+        <p className="mt-8 text-sm text-muted-foreground">没有找到匹配的本地内容。</p>
       ) : !searched ? (
-        <p className="mt-8 text-sm text-slate-500">
+        <p className="mt-8 text-sm text-muted-foreground">
           输入关键词以查找公开的本地讨论。
         </p>
       ) : null}
       {loaderData.nextCursor ? (
         <Link
-          className="mt-5 inline-block text-sm text-blue-700 hover:underline"
+          className="mt-5 inline-block text-sm text-link hover:underline"
           to={`/search?q=${encodeURIComponent(loaderData.query)}&cursor=${loaderData.nextCursor}`}
         >
           加载更多搜索结果
