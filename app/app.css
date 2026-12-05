@@ -771,12 +771,17 @@
   text-transform: uppercase;
 }
 
-.forum-main h1 {
-  margin: 0;
-  color: var(--forum-heading);
-  font-size: 24px;
-  font-weight: 720;
-  letter-spacing: -0.035em;
+/* Element selectors scoped under a block class belong in `base` too: unlayered
+   they outrank `@layer utilities`, so `text-*`/`font-*` could never touch a
+   heading inside these blocks. Declarations are unchanged. */
+@layer base {
+  .forum-main h1 {
+    margin: 0;
+    color: var(--forum-heading);
+    font-size: 24px;
+    font-weight: 720;
+    letter-spacing: -0.035em;
+  }
 }
 
 .topic-tabs {
@@ -943,11 +948,13 @@
   gap: 9px;
 }
 
-.rail-panel h2 {
-  margin: 0;
-  color: var(--rail-heading);
-  font-size: 15px;
-  font-weight: 700;
+@layer base {
+  .rail-panel h2 {
+    margin: 0;
+    color: var(--rail-heading);
+    font-size: 15px;
+    font-weight: 700;
+  }
 }
 
 .rail-icon {
@@ -1072,39 +1079,42 @@
 }
 
 /* Make existing route surfaces inherit the new forum palette while they are
-   being migrated to the shared shell. */
-main:not(.forum-page) {
-  width: min(1080px, calc(100% - 40px));
-  margin: 0 auto;
-  margin-top: 28px;
-  margin-bottom: 64px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
-  box-shadow: var(--shadow-soft);
-  padding: 32px;
-}
+   being migrated to the shared shell. Kept in `base` so `bg-*`/`border-*`/
+   `p-*`/`text-*` utilities on these elements still win. */
+@layer base {
+  main:not(.forum-page) {
+    width: min(1080px, calc(100% - 40px));
+    margin: 0 auto;
+    margin-top: 28px;
+    margin-bottom: 64px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card);
+    box-shadow: var(--shadow-soft);
+    padding: 32px;
+  }
 
-main:not(.forum-page) h1 {
-  font-weight: 720;
-  letter-spacing: -0.03em;
-}
+  main:not(.forum-page) h1 {
+    font-weight: 720;
+    letter-spacing: -0.03em;
+  }
 
-main:not(.forum-page) input,
-main:not(.forum-page) textarea,
-main:not(.forum-page) select {
-  border-color: var(--input);
-  border-radius: 8px;
-  background: var(--card);
-  color: var(--foreground);
-}
+  main:not(.forum-page) input,
+  main:not(.forum-page) textarea,
+  main:not(.forum-page) select {
+    border-color: var(--input);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--foreground);
+  }
 
-main:not(.forum-page) button:not([data-slot="button"]),
-main:not(.forum-page) [type="submit"] {
-  border-radius: 8px;
-  transition:
-    background 140ms ease,
-    transform 140ms ease;
+  main:not(.forum-page) button:not([data-slot="button"]),
+  main:not(.forum-page) [type="submit"] {
+    border-radius: 8px;
+    transition:
+      background 140ms ease,
+      transform 140ms ease;
+  }
 }
 
 /* `.rounded-*.border` keeps its soft shadow, but the rule must live in `base`:
@@ -1117,8 +1127,10 @@ main:not(.forum-page) [type="submit"] {
   }
 }
 
-main:not(.forum-page) .prose {
-  color: var(--foreground);
+@layer base {
+  main:not(.forum-page) .prose {
+    color: var(--foreground);
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -1208,13 +1220,15 @@ main:not(.forum-page) .prose {
   color-scheme: dark;
 }
 
-:root[data-theme="dark"] main:not(.forum-page) input,
-:root[data-theme="dark"] main:not(.forum-page) textarea,
-:root[data-theme="dark"] main:not(.forum-page) select {
-  border-color: var(--input);
-  background: var(--background);
-  color: var(--foreground);
-  caret-color: var(--primary);
+@layer base {
+  :root[data-theme="dark"] main:not(.forum-page) input,
+  :root[data-theme="dark"] main:not(.forum-page) textarea,
+  :root[data-theme="dark"] main:not(.forum-page) select {
+    border-color: var(--input);
+    background: var(--background);
+    color: var(--foreground);
+    caret-color: var(--primary);
+  }
 }
 
 /* `.rounded-*.border` no longer pins a border color here: its default comes
@@ -1235,13 +1249,15 @@ main:not(.forum-page) .prose {
     color-scheme: dark;
   }
 
-  :root[data-theme="system"] main:not(.forum-page) input,
-  :root[data-theme="system"] main:not(.forum-page) textarea,
-  :root[data-theme="system"] main:not(.forum-page) select {
-    border-color: var(--input);
-    background: var(--background);
-    color: var(--foreground);
-    caret-color: var(--primary);
+  @layer base {
+    :root[data-theme="system"] main:not(.forum-page) input,
+    :root[data-theme="system"] main:not(.forum-page) textarea,
+    :root[data-theme="system"] main:not(.forum-page) select {
+      border-color: var(--input);
+      background: var(--background);
+      color: var(--foreground);
+      caret-color: var(--primary);
+    }
   }
 
   :root[data-theme="system"] .bg-white {
@@ -1517,8 +1533,10 @@ main:not(.forum-page) .prose {
     padding: 20px 16px 16px;
   }
 
-  .forum-main h1 {
-    font-size: 21px;
+  @layer base {
+    .forum-main h1 {
+      font-size: 21px;
+    }
   }
 
   .topic-tabs {
@@ -1565,11 +1583,13 @@ main:not(.forum-page) .prose {
     padding-left: 16px;
   }
 
-  main:not(.forum-page) {
-    width: min(100% - 24px, 1080px);
-    margin-top: 14px;
-    margin-bottom: 34px;
-    border-radius: 10px;
-    padding: 22px 18px 28px;
+  @layer base {
+    main:not(.forum-page) {
+      width: min(100% - 24px, 1080px);
+      margin-top: 14px;
+      margin-bottom: 34px;
+      border-radius: 10px;
+      padding: 22px 18px 28px;
+    }
   }
 }
