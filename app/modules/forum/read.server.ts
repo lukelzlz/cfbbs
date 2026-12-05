@@ -213,6 +213,68 @@ export async function listForumBoardThreads(
   };
 }
 
+/**
+ * One post projection for the thread page. Both the page query and the
+ * single-post lookup used by the reply action must return the same columns,
+ * otherwise a freshly posted reply would render differently from the same
+ * reply after a reload.
+ */
+const forumPostProjection = `posts.id, posts.thread_id AS threadId, posts.parent_post_id AS parentPostId, posts.author_user_id AS authorUserId,
+              COALESCE(profiles.handle, federation_actors.uri) AS authorHandle,
+              COALESCE(profiles.display_name, federation_actors.name) AS authorName,
+              posts.author_actor_id AS authorActorUri, posts.federation_object_id AS federationObjectId,
+              posts.rendered_html AS renderedHtml, posts.visibility,
+              (SELECT COUNT(*) FROM post_likes WHERE post_likes.post_id = posts.id) AS likeCount,
+              EXISTS(SELECT 1 FROM post_likes WHERE post_likes.post_id = posts.id AND post_likes.actor_id = ?) AS viewerLiked,
+              EXISTS(SELECT 1 FROM post_bookmarks WHERE post_bookmarks.post_id = posts.id AND post_bookmarks.user_id = ?) AS viewerBookmarked,
+              parent_profiles.handle AS parentAuthorHandle,
+              parent_profiles.display_name AS parentAuthorName,
+              parent_post.rendered_html AS parentRenderedHtml,
+              parent_post.published_at AS parentPublishedAt,
+              posts.published_at AS publishedAt, posts.updated_at AS updatedAt`;
+
+function forumPostSource(includePrivate: boolean) {
+  return `FROM posts
+       LEFT JOIN profiles ON profiles.user_id = posts.author_user_id
+       LEFT JOIN federation_actors ON federation_actors.id = posts.author_actor_id
+       LEFT JOIN posts AS parent_post ON parent_post.id = posts.parent_post_id AND parent_post.state = 'published' ${includePrivate ? "" : "AND parent_post.visibility = 'public'"}
+       LEFT JOIN profiles AS parent_profiles ON parent_profiles.user_id = parent_post.author_user_id`;
+}
+
+const forumPostVisibility = `AND (posts.origin = 'local' OR federation_actors.blocked_at IS NULL)
+         AND NOT EXISTS (SELECT 1 FROM user_actor_preferences WHERE user_actor_preferences.user_id = ? AND user_actor_preferences.actor_id = posts.author_actor_id)`;
+
+export async function loadForumThreadPost(
+  database: D1Database,
+  input: {
+    threadId: string;
+    postId: string;
+    includePrivate: boolean;
+    viewerActorId: string | null;
+  },
+) {
+  const visibility = input.includePrivate
+    ? ""
+    : "AND posts.visibility = 'public'";
+  return database
+    .prepare(
+      `SELECT ${forumPostProjection}
+       ${forumPostSource(input.includePrivate)}
+       WHERE posts.thread_id = ? AND posts.id = ? AND posts.state = 'published'
+         ${forumPostVisibility}
+         ${visibility}
+       LIMIT 1`,
+    )
+    .bind(
+      input.viewerActorId,
+      input.viewerActorId,
+      input.threadId,
+      input.postId,
+      input.viewerActorId,
+    )
+    .first<ForumPost>();
+}
+
 export async function listForumThreadPosts(
   database: D1Database,
   threadId: string,
@@ -238,27 +300,10 @@ export async function listForumThreadPosts(
     : [viewerActorId, viewerActorId, threadId, viewerActorId];
   const posts = await database
     .prepare(
-      `SELECT posts.id, posts.thread_id AS threadId, posts.parent_post_id AS parentPostId, posts.author_user_id AS authorUserId,
-              COALESCE(profiles.handle, federation_actors.uri) AS authorHandle,
-              COALESCE(profiles.display_name, federation_actors.name) AS authorName,
-              posts.author_actor_id AS authorActorUri, posts.federation_object_id AS federationObjectId,
-              posts.rendered_html AS renderedHtml, posts.visibility,
-              (SELECT COUNT(*) FROM post_likes WHERE post_likes.post_id = posts.id) AS likeCount,
-              EXISTS(SELECT 1 FROM post_likes WHERE post_likes.post_id = posts.id AND post_likes.actor_id = ?) AS viewerLiked,
-              EXISTS(SELECT 1 FROM post_bookmarks WHERE post_bookmarks.post_id = posts.id AND post_bookmarks.user_id = ?) AS viewerBookmarked,
-              parent_profiles.handle AS parentAuthorHandle,
-              parent_profiles.display_name AS parentAuthorName,
-              parent_post.rendered_html AS parentRenderedHtml,
-              parent_post.published_at AS parentPublishedAt,
-              posts.published_at AS publishedAt, posts.updated_at AS updatedAt
-       FROM posts
-       LEFT JOIN profiles ON profiles.user_id = posts.author_user_id
-       LEFT JOIN federation_actors ON federation_actors.id = posts.author_actor_id
-       LEFT JOIN posts AS parent_post ON parent_post.id = posts.parent_post_id AND parent_post.state = 'published' ${includePrivate ? "" : "AND parent_post.visibility = 'public'"}
-       LEFT JOIN profiles AS parent_profiles ON parent_profiles.user_id = parent_post.author_user_id
+      `SELECT ${forumPostProjection}
+       ${forumPostSource(includePrivate)}
        WHERE posts.thread_id = ? AND posts.state = 'published'
-         AND (posts.origin = 'local' OR federation_actors.blocked_at IS NULL)
-         AND NOT EXISTS (SELECT 1 FROM user_actor_preferences WHERE user_actor_preferences.user_id = ? AND user_actor_preferences.actor_id = posts.author_actor_id)
+         ${forumPostVisibility}
          ${visibility} ${cursorPredicate}
        ORDER BY posts.published_at ASC, posts.id ASC LIMIT ${cursor ? "?" : "50"}`,
     )

@@ -3,15 +3,14 @@ import {
   Link,
   data,
   redirect,
-  useActionData,
-  useNavigation,
+  useFetcher,
   useSearchParams,
 } from "react-router";
-import { useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 
 import type { Route } from "./+types/threads.$threadId";
 import { LikeButton } from "@/components/like-button";
-import { shouldRevalidateAfterLike } from "@/modules/forum/like-revalidation";
+import { shouldRevalidateAfterForumAction } from "@/modules/forum/action-revalidation";
 import { MarkdownEditor } from "@/components/markdown-editor";
 import {
   canReplyInForumBoard,
@@ -27,33 +26,35 @@ import {
   loadForumThread,
 } from "@/modules/forum/read.server";
 import { createReply } from "@/modules/forum/posts/service";
+import { validateAttachmentIds } from "@/modules/media";
 import {
-  loadPostAttachments,
-  loadRemoteObjectAttachments,
-  mediaObjectPublicUrl,
-  remoteAttachmentsToView,
-  validateAttachmentIds,
-} from "@/modules/media";
+  assembleForumPostViews,
+  loadForumThreadPostView,
+} from "@/modules/forum/posts/views.server";
+import {
+  createReplyUiState,
+  replySubmissionAccepted,
+  replyUiReducer,
+  type ReplyActionResult,
+} from "@/modules/forum/reply-ui";
 import {
   getSession,
   requireVerifiedSession,
 } from "@/modules/identity/auth.server";
 import { loadThreadSubscription } from "@/modules/forum/subscriptions";
 import { MediaGallery } from "@/components/media-gallery";
-import { draftStorageKey } from "@/components/draft-storage";
+import {
+  clearLocalDraft,
+  draftStorageKey,
+} from "@/components/draft-storage";
 import { authorizeDatabase } from "@/modules/permissions/authorization.server";
 import {
   consumeRateLimit,
-  rateLimitResponse,
+  rateLimitRedirect,
   rateLimitRules,
 } from "@/modules/rate-limit.server";
 import { validatePollInput } from "@/modules/forum/content";
 import { resolveQuoteTarget } from "@/modules/forum/quotes";
-import {
-  listReactionSummaries,
-  loadPollViews,
-  loadQuoteUris,
-} from "@/modules/forum/p2";
 
 async function threadPageData(request: Request, env: Env, threadId: string) {
   const thread = await loadForumThread(env.DB, threadId);
@@ -122,51 +123,16 @@ async function threadPageData(request: Request, env: Env, threadId: string) {
     userId,
     cursor,
   );
-  const attachmentMap = await loadPostAttachments(
+  const postViews = await assembleForumPostViews(
     env.DB,
-    posts.results.map((post) => post.id),
-  );
-  const remoteObjectUris = posts.results
-    .map((post) => post.federationObjectId)
-    .filter((value): value is string => Boolean(value));
-  const remoteAttachmentMap = await loadRemoteObjectAttachments(
-    env.DB,
-    remoteObjectUris,
-  );
-  const postIds = posts.results.map((post) => post.id);
-  const [pollViews, reactionSummaries, quoteUris] = await Promise.all([
-    loadPollViews(env.DB, postIds, userId),
-    listReactionSummaries(env.DB, postIds, userId),
-    loadQuoteUris(env.DB, postIds),
-  ]);
-  const postsWithAttachments = await Promise.all(
-    posts.results.map(async (post) => {
-      const local = (attachmentMap.get(post.id) ?? []).map((item) => ({
-        id: item.id,
-        url: mediaObjectPublicUrl(env.APP_ORIGIN, item.id),
-        contentType: item.contentType,
-        originalFilename: item.originalFilename,
-        kind: item.kind as "image" | "document",
-        byteSize: item.byteSize,
-      }));
-      const remote = post.federationObjectId
-        ? remoteAttachmentsToView(
-            remoteAttachmentMap.get(post.federationObjectId) ?? [],
-          )
-        : [];
-      return {
-        ...post,
-        attachments: [...local, ...remote],
-        poll: pollViews.get(post.id) ?? null,
-        reactions: reactionSummaries.get(post.id) ?? [],
-        quoteUri: quoteUris.get(post.id) ?? null,
-      };
-    }),
+    env.APP_ORIGIN,
+    posts.results,
+    userId,
   );
   return {
     board,
     thread,
-    posts: postsWithAttachments,
+    posts: postViews,
     nextCursor: posts.nextCursor ?? null,
     session,
     canReply,
@@ -227,7 +193,11 @@ export async function action({ params, request, context }: Route.ActionArgs) {
     subject: session.user.id,
     rule: rateLimitRules.write,
   });
-  if (!limited.allowed) return rateLimitResponse(limited.retryAfter);
+  if (!limited.allowed) {
+    // Keep the form-post branch of rate limiting navigational: a 429 body has
+    // nowhere to render, so bounce back to the page with `?error=` like PR #13.
+    return rateLimitRedirect(request, limited.retryAfter);
+  }
 
   const form = await request.formData();
   const input = validateReplyInput({
@@ -286,8 +256,9 @@ export async function action({ params, request, context }: Route.ActionArgs) {
       ? "private"
       : "public";
   const postId = String(form.get("postId") || crypto.randomUUID());
+  let created: Awaited<ReturnType<typeof createReply>>;
   try {
-    await createReply(context.cloudflare.env.DB, {
+    created = await createReply(context.cloudflare.env.DB, {
       postId,
       revisionId: crypto.randomUUID(),
       threadId: thread.id,
@@ -320,21 +291,73 @@ export async function action({ params, request, context }: Route.ActionArgs) {
       { status: 400 },
     );
   }
-  return redirect(`/threads/${thread.id}`);
+  // Returning the rendered post instead of redirecting to the thread means the
+  // page is not server-rendered a second time just to append one reply. The
+  // view goes through the same assembly the loader uses, so it is identical to
+  // what a reload would produce.
+  const view = await loadForumThreadPostView(
+    context.cloudflare.env.DB,
+    context.cloudflare.env.APP_ORIGIN,
+    {
+      threadId: thread.id,
+      postId: created.postId,
+      includePrivate: boardIsPrivate || canViewPrivate,
+      viewerUserId: session.user.id,
+    },
+  );
+  if (!view) {
+    console.error("Reply created without a readable view", {
+      threadId: thread.id,
+      postId: created.postId,
+    });
+    return data({ error: "回复已发布，请刷新页面查看。" }, { status: 500 });
+  }
+  return data({ ok: true, post: view });
 }
 
 export function shouldRevalidate(
-  args: Parameters<typeof shouldRevalidateAfterLike>[0],
+  args: Parameters<typeof shouldRevalidateAfterForumAction>[0],
 ) {
-  return shouldRevalidateAfterLike(args);
+  return shouldRevalidateAfterForumAction(args);
 }
 
+type QuoteTarget = { postId: string; uri: string; title: string };
+
+type ComposerTarget = {
+  replyTo: string;
+  quote: QuoteTarget | null;
+  /**
+   * The reply that was published last when this target was chosen. Comparing
+   * it with the latest published reply is what resets the composer after a
+   * successful post, without an effect that would re-render immediately.
+   */
+  generation: string;
+};
+
 export default function ThreadPage({ loaderData }: Route.ComponentProps) {
-  const actionData = useActionData<typeof action>();
+  const [searchParams] = useSearchParams();
+  const cursor = searchParams.get("cursor") ?? "";
+  // Pagination swaps the posts slice underneath the component. Keying the
+  // page on thread + cursor remounts on every page change, dropping locally
+  // appended replies so they cannot be appended to a different page.
+  return (
+    <ThreadPageContent
+      key={`${loaderData.thread.id}:${cursor}`}
+      loaderData={loaderData}
+    />
+  );
+}
+
+function ThreadPageContent({
+  loaderData,
+}: {
+  loaderData: Route.ComponentProps["loaderData"];
+}) {
   const {
     board,
     thread,
     posts,
+    nextCursor,
     session,
     canReply,
     requiresVerification,
@@ -344,16 +367,64 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
     canLock,
     subscription,
   } = loaderData;
-  const [replyTo, setReplyTo] = useState<string>(thread.firstPostId);
-  const [quoteTarget, setQuoteTarget] = useState<{
-    postId: string;
-    uri: string;
-    title: string;
-  } | null>(null);
-  const [submissionId] = useState(() => crypto.randomUUID());
-  const navigation = useNavigation();
+  const replyFetcher = useFetcher<ReplyActionResult>();
+  const [composerTarget, setComposerTarget] = useState<ComposerTarget>({
+    replyTo: thread.firstPostId,
+    quote: null,
+    generation: "",
+  });
+  const [replyUi, dispatchReplyUi] = useReducer(
+    replyUiReducer,
+    undefined,
+    () => createReplyUiState(),
+  );
   const [searchParams] = useSearchParams();
   const notice = searchParams.get("error");
+  const draftKey = draftStorageKey(session?.user.id, `reply:${thread.id}`);
+  // A new id per published reply keeps the action idempotent per attempt while
+  // making sure the next reply is not treated as a duplicate of the last one.
+  const { submissionId } = replyUi;
+  const replyGeneration = replyUi.lastReplyId ?? "";
+  const activeTarget: ComposerTarget =
+    composerTarget.generation === replyGeneration
+      ? composerTarget
+      : {
+          replyTo: thread.firstPostId,
+          quote: null,
+          generation: replyGeneration,
+        };
+  const { replyTo, quote: quoteTarget } = activeTarget;
+  const chooseTarget = (next: { replyTo: string; quote: QuoteTarget | null }) =>
+    setComposerTarget({ ...next, generation: replyGeneration });
+  // A later revalidation (bookmark, moderation…) may already contain the
+  // reply that was appended locally; render each post once.
+  const appendedOnly = replyUi.appendedPosts.filter(
+    (post) => !posts.some((loaded) => loaded.id === post.id),
+  );
+  const visiblePosts = appendedOnly.length ? [...posts, ...appendedOnly] : posts;
+  const replyError =
+    replyFetcher.data && "error" in replyFetcher.data
+      ? replyFetcher.data.error
+      : null;
+
+  useEffect(() => {
+    if (replyFetcher.state !== "idle") return;
+    const result = replyFetcher.data;
+    if (!replySubmissionAccepted(result)) return;
+    // The redirect used to drop the saved draft; the fetcher keeps the page
+    // mounted, so clearing the draft is the one external side effect left.
+    clearLocalDraft(draftKey);
+    // The reducer only appends on the final page; earlier pages show a notice
+    // pointing at where the reply actually landed.
+    dispatchReplyUi({
+      type: "settled",
+      result,
+      nextCursor,
+      loadedPostIds: posts.map((post) => post.id),
+      nextSubmissionId: crypto.randomUUID(),
+    });
+  }, [draftKey, nextCursor, posts, replyFetcher.data, replyFetcher.state]);
+
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
       <p className="text-muted-foreground text-sm">
@@ -437,7 +508,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
       ) : null}
 
       <ol className="mt-8 space-y-6">
-        {posts.map((post) => (
+        {visiblePosts.map((post) => (
           <li
             id={`post-${post.id}`}
             key={post.id}
@@ -607,12 +678,14 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
                   className="post-action"
                   onClick={() => {
                     if (!post.federationObjectId) return;
-                    setQuoteTarget({
-                      postId: post.id,
-                      uri: post.federationObjectId,
-                      title: thread.title,
+                    chooseTarget({
+                      replyTo: post.id,
+                      quote: {
+                        postId: post.id,
+                        uri: post.federationObjectId,
+                        title: thread.title,
+                      },
                     });
-                    setReplyTo(post.id);
                     document
                       .getElementById("reply-composer")
                       ?.scrollIntoView({ behavior: "smooth" });
@@ -624,7 +697,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
                   type="button"
                   className="post-action"
                   onClick={() => {
-                    setReplyTo(post.id);
+                    chooseTarget({ replyTo: post.id, quote: quoteTarget });
                     document
                       .getElementById("reply-composer")
                       ?.scrollIntoView({ behavior: "smooth" });
@@ -709,12 +782,22 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
       ) : canReply && !thread.isLocked ? (
         <section className="mt-8 rounded-lg border p-5">
           <h2 className="font-semibold">回复主题</h2>
-          {actionData?.error ? (
+          {replyError ? (
             <p role="alert" className="text-destructive mt-3 text-sm">
-              {actionData.error}
+              {replyError}
             </p>
           ) : null}
-          <Form method="post" id="reply-composer" className="mt-4 grid gap-4">
+          {replyUi.notice ? (
+            <p role="status" className="text-muted-foreground mt-3 text-sm">
+              {replyUi.notice}
+            </p>
+          ) : null}
+          <replyFetcher.Form
+            key={replyUi.composerVersion}
+            method="post"
+            id="reply-composer"
+            className="mt-4 grid gap-4"
+          >
             <input type="hidden" name="postId" value={submissionId} />
             <input type="hidden" name="replyTo" value={replyTo} />
             {quoteTarget ? (
@@ -730,7 +813,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
                   <button
                     type="button"
                     className="font-medium underline"
-                    onClick={() => setQuoteTarget(null)}
+                    onClick={() => chooseTarget({ replyTo, quote: null })}
                   >
                     取消引用
                   </button>
@@ -743,7 +826,12 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
                 <button
                   type="button"
                   className="ml-2 underline"
-                  onClick={() => setReplyTo(thread.firstPostId)}
+                  onClick={() =>
+                    chooseTarget({
+                      replyTo: thread.firstPostId,
+                      quote: quoteTarget,
+                    })
+                  }
                 >
                   取消指定
                 </button>
@@ -752,7 +840,7 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
             <MarkdownEditor
               label="内容（Markdown）"
               rows={7}
-              draftKey={draftStorageKey(session?.user.id, `reply:${thread.id}`)}
+              draftKey={draftKey}
             />
             <details className="rounded-md border p-3 text-sm">
               <summary className="cursor-pointer font-medium">添加投票</summary>
@@ -782,12 +870,12 @@ export default function ThreadPage({ loaderData }: Route.ComponentProps) {
               </div>
             </details>
             <button
-              disabled={navigation.state !== "idle"}
+              disabled={replyFetcher.state !== "idle"}
               className="bg-primary text-primary-foreground hover:bg-primary/90 w-fit rounded-md px-4 py-2 text-sm font-medium disabled:cursor-wait disabled:opacity-60"
             >
-              {navigation.state === "submitting" ? "正在发表…" : "发表回复"}
+              {replyFetcher.state !== "idle" ? "正在发表…" : "发表回复"}
             </button>
-          </Form>
+          </replyFetcher.Form>
         </section>
       ) : session ? (
         <p className="text-muted-foreground mt-8 text-sm">

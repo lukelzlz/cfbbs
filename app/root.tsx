@@ -12,7 +12,7 @@ import "./app.css";
 import { AppShell } from "./components/app-shell";
 import { getSession } from "./modules/identity/auth.server";
 import { countUnreadNotifications } from "./modules/forum/notifications/read.server";
-import { shouldRevalidateAfterLike } from "./modules/forum/like-revalidation";
+import { shouldRevalidateAfterForumAction } from "./modules/forum/action-revalidation";
 import {
   localeFromAcceptLanguage,
   type Locale,
@@ -58,9 +58,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 export function shouldRevalidate(
-  args: Parameters<typeof shouldRevalidateAfterLike>[0],
+  args: Parameters<typeof shouldRevalidateAfterForumAction>[0],
 ) {
-  return shouldRevalidateAfterLike(args);
+  return shouldRevalidateAfterForumAction(args);
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
