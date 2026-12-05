@@ -1,6 +1,14 @@
 import { useEffect, useId, useRef, useState, type Ref } from "react";
 import { Form, useNavigation } from "react-router";
 
+type Confirmation = {
+  /** Prompt shown above the input, e.g. 输入你的用户名以确认. */
+  label: string;
+  /** Exact value the user has to type before the confirm button unlocks. */
+  expected: string;
+  placeholder?: string;
+};
+
 type ConfirmSubmitProps = {
   intent: string;
   trigger: string;
@@ -9,6 +17,7 @@ type ConfirmSubmitProps = {
   warning: string;
   hiddenFields?: Record<string, string>;
   triggerClassName?: string;
+  confirmation?: Confirmation;
 };
 
 type ConfirmPromptProps = Omit<
@@ -20,10 +29,22 @@ type ConfirmPromptProps = Omit<
   confirmRef?: Ref<HTMLButtonElement>;
 };
 
+export function isConfirmationSatisfied(
+  value: string,
+  expected: string,
+): boolean {
+  return value.trim() === expected.trim();
+}
+
 /**
  * Two-step destructive submit: the first step only reveals the consequence and
  * an explicit confirm button, the second submits. Guards against the mis-taps
  * a single-tap POST next to a scrolling list invites.
+ *
+ * When `confirmation` is set the confirm button stays disabled until the user
+ * types the expected phrase, which makes the second step a deliberate act
+ * rather than another tap in the same place. The action re-checks the phrase;
+ * this is a UI gate, not the only protection.
  *
  * The trigger stays mounted so it can own `aria-expanded`/`aria-controls` and
  * take focus back on cancel; arming moves focus into the panel, which is
@@ -42,8 +63,8 @@ export function ConfirmSubmit({
   const submitting = navigation.state !== "idle";
 
   useEffect(() => {
-    if (armed) confirmRef.current?.focus();
-  }, [armed]);
+    if (armed && !props.confirmation) confirmRef.current?.focus();
+  }, [armed, props.confirmation]);
 
   return (
     <div className="contents">
@@ -62,7 +83,7 @@ export function ConfirmSubmit({
         <ConfirmPrompt
           {...props}
           id={panelId}
-          confirmRef={confirmRef}
+          confirmRef={props.confirmation ? undefined : confirmRef}
           onCancel={() => {
             setArmed(false);
             triggerRef.current?.focus();
@@ -80,12 +101,22 @@ export function ConfirmPrompt({
   pendingLabel,
   warning,
   hiddenFields,
+  confirmation,
   onCancel,
   confirmRef,
 }: ConfirmPromptProps) {
   const warningId = useId();
+  const [confirmationValue, setConfirmationValue] = useState("");
+  const confirmationInputRef = useRef<HTMLInputElement>(null);
   const navigation = useNavigation();
   const submitting = navigation.state !== "idle";
+  const confirmed =
+    !confirmation ||
+    isConfirmationSatisfied(confirmationValue, confirmation.expected);
+
+  useEffect(() => {
+    if (confirmation) confirmationInputRef.current?.focus();
+  }, [confirmation]);
 
   return (
     <Form id={id} method="post" className="flex w-full flex-col gap-2">
@@ -100,11 +131,31 @@ export function ConfirmPrompt({
       >
         {warning}
       </p>
+      {confirmation ? (
+        <label className="grid gap-1 text-sm" htmlFor={`${id}-confirmation`}>
+          <span>{confirmation.label}</span>
+          <input
+            ref={confirmationInputRef}
+            id={`${id}-confirmation`}
+            name="confirmation"
+            type="text"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={confirmationValue}
+            onChange={(event) => setConfirmationValue(event.target.value)}
+            placeholder={confirmation.placeholder}
+            disabled={submitting}
+            aria-describedby={warningId}
+            className="rounded-md border px-3 py-2 font-mono text-sm"
+          />
+        </label>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         <button
           ref={confirmRef}
           type="submit"
-          disabled={submitting}
+          disabled={submitting || !confirmed}
           aria-describedby={warningId}
           className="border-destructive-border bg-destructive-soft text-destructive-soft-foreground hover:bg-destructive/10 rounded-md border px-4 py-2.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
         >
