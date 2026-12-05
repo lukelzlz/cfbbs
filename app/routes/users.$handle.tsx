@@ -119,7 +119,7 @@ export default function UserProfile({ loaderData }: Route.ComponentProps) {
       {notice ? (
         <p
           role="alert"
-          className="mt-6 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          className="mt-6 rounded-md border border-warning-border bg-warning-soft px-4 py-3 text-sm text-warning"
         >
           {notice}
         </p>
@@ -135,12 +135,12 @@ export default function UserProfile({ loaderData }: Route.ComponentProps) {
                 name="following"
                 value={String(!loaderData.following)}
               />
-              <button className="rounded-md border px-3 py-1.5 hover:bg-slate-50">
+              <button className="rounded-md border px-3 py-1.5 hover:bg-muted">
                 {loaderData.following ? "取消关注" : "关注"}
               </button>
             </Form>
           ) : (
-            <span className="text-slate-500">
+            <span className="text-muted-foreground">
               验证邮箱后才能关注。{" "}
               <Link
                 className="font-medium underline"
@@ -156,8 +156,8 @@ export default function UserProfile({ loaderData }: Route.ComponentProps) {
         <Link
           className={
             loaderData.tab === "posts"
-              ? "border-b-2 border-slate-950 pb-3 font-medium"
-              : "pb-3 text-slate-500"
+              ? "border-b-2 border-foreground pb-3 font-medium"
+              : "pb-3 text-muted-foreground"
           }
           to={`/users/${profile.handle}`}
         >
@@ -166,21 +166,21 @@ export default function UserProfile({ loaderData }: Route.ComponentProps) {
         <Link
           className={
             loaderData.tab === "replies"
-              ? "border-b-2 border-slate-950 pb-3 font-medium"
-              : "pb-3 text-slate-500"
+              ? "border-b-2 border-foreground pb-3 font-medium"
+              : "pb-3 text-muted-foreground"
           }
           to={`/users/${profile.handle}?tab=replies`}
         >
           回复
         </Link>
         <Link
-          className="pb-3 text-slate-500"
+          className="pb-3 text-muted-foreground"
           to={`/users/${profile.handle}/followers`}
         >
           关注者
         </Link>
         <Link
-          className="pb-3 text-slate-500"
+          className="pb-3 text-muted-foreground"
           to={`/users/${profile.handle}/following`}
         >
           关注中
@@ -191,7 +191,7 @@ export default function UserProfile({ loaderData }: Route.ComponentProps) {
           {loaderData.activity.map((item) => (
             <li key={item.postId} className="rounded-lg border p-4">
               <Link
-                className="text-sm font-medium hover:text-blue-700"
+                className="text-sm font-medium hover:text-link-hover"
                 to={`/threads/${item.threadId}#post-${item.postId}`}
               >
                 {item.threadTitle}
@@ -201,7 +201,7 @@ export default function UserProfile({ loaderData }: Route.ComponentProps) {
                 dangerouslySetInnerHTML={{ __html: item.renderedHtml }}
               />
               <time
-                className="mt-3 block text-xs text-slate-500"
+                className="mt-3 block text-xs text-muted-foreground"
                 dateTime={item.publishedAt}
               >
                 {item.publishedAt.slice(0, 16).replace("T", " ")}
@@ -210,7 +210,7 @@ export default function UserProfile({ loaderData }: Route.ComponentProps) {
           ))}
         </ol>
       ) : (
-        <p className="mt-8 text-sm text-slate-500">暂无公开内容。</p>
+        <p className="mt-8 text-sm text-muted-foreground">暂无公开内容。</p>
       )}
       <Link to="/" className="mt-10 inline-block text-sm underline">
         返回 CFBBS
