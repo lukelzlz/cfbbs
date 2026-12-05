@@ -26,7 +26,7 @@ export default function VerifyEmailResult() {
   return (
     <main className="mx-auto max-w-md px-6 py-16">
       <h1 className="text-2xl font-semibold">邮箱验证失败</h1>
-      <p className="mt-3 text-sm text-slate-600">{loaderData.error}</p>
+      <p className="mt-3 text-sm text-muted-foreground">{loaderData.error}</p>
       <Link className="mt-5 inline-block text-sm underline" to="/auth/verify">
         返回重新发送
       </Link>

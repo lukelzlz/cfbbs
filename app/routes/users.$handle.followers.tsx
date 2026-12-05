@@ -50,14 +50,14 @@ export default function UserFollowers({ loaderData }: Route.ComponentProps) {
           ))}
           {actors.map((actor) => (
             <li key={actor}>
-              <a className="text-blue-700 hover:underline" href={actor}>
+              <a className="text-link hover:underline" href={actor}>
                 {actor}
               </a>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-8 text-sm text-slate-500">暂无公开关注者。</p>
+        <p className="mt-8 text-sm text-muted-foreground">暂无公开关注者。</p>
       )}
     </main>
   );

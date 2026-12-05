@@ -33,12 +33,12 @@ export default function ResetPassword({ loaderData }: Route.ComponentProps) {
     <main className="mx-auto max-w-md px-6 py-16">
       <h1 className="text-2xl font-semibold">设置新密码</h1>
       {loaderData.error ? (
-        <p role="alert" className="mt-4 text-sm text-red-700">
+        <p role="alert" className="mt-4 text-sm text-destructive">
           重置链接无效或已过期，请重新申请。
         </p>
       ) : null}
       {actionData?.error ? (
-        <p role="alert" className="mt-4 text-sm text-red-700">
+        <p role="alert" className="mt-4 text-sm text-destructive">
           {actionData.error}
         </p>
       ) : null}
@@ -54,7 +54,7 @@ export default function ResetPassword({ loaderData }: Route.ComponentProps) {
             className="rounded-md border px-3 py-2"
           />
         </label>
-        <button className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white">
+        <button className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
           更新密码
         </button>
       </Form>
