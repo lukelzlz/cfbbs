@@ -151,16 +151,16 @@ export default function GroupAdministration({
   return (
     <main className="mx-auto max-w-6xl px-6 py-12">
       <header>
-        <p className="text-sm text-slate-500">管理</p>
+        <p className="text-sm text-muted-foreground">管理</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">用户组</h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-muted-foreground">
           授权采用允许规则的并集；板块范围会自动继承到其后代。
         </p>
       </header>
       {actionData?.error ? (
         <p
           role="alert"
-          className="mt-5 rounded-md bg-red-50 px-4 py-3 text-sm text-red-800"
+          className="mt-5 rounded-md bg-destructive-soft px-4 py-3 text-sm text-destructive-soft-foreground"
         >
           {actionData.error}
         </p>
@@ -187,7 +187,7 @@ export default function GroupAdministration({
               className="rounded-md border px-3 py-2"
             />
           </label>
-          <button className="w-fit rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">
+          <button className="w-fit rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
             创建用户组
           </button>
         </Form>
@@ -198,13 +198,13 @@ export default function GroupAdministration({
           <article key={group.id} className="rounded-lg border p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-lg font-semibold">{group.name}</h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 {group.isSystem ? "系统组" : "自定义组"} · {group.memberCount}{" "}
                 名成员
               </p>
             </div>
             {group.description ? (
-              <p className="mt-2 text-sm text-slate-600">{group.description}</p>
+              <p className="mt-2 text-sm text-muted-foreground">{group.description}</p>
             ) : null}
             {!group.isSystem ? (
               <Form
@@ -228,7 +228,7 @@ export default function GroupAdministration({
                   aria-label="用户组描述"
                   className="rounded-md border px-2 py-1.5 text-sm"
                 />
-                <button className="rounded-md border px-3 py-1.5 text-sm hover:bg-slate-50">
+                <button className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted">
                   保存资料
                 </button>
               </Form>
@@ -241,7 +241,7 @@ export default function GroupAdministration({
                   {group.grants.map((grant) => (
                     <li
                       key={`${grant.permission}:${grant.boardId ?? "site"}`}
-                      className="flex items-center justify-between gap-3 rounded bg-slate-50 px-3 py-2"
+                      className="flex items-center justify-between gap-3 rounded bg-muted px-3 py-2"
                     >
                       <span>
                         {grant.permission}
@@ -264,14 +264,14 @@ export default function GroupAdministration({
                           name="boardId"
                           value={grant.boardId ?? ""}
                         />
-                        <button className="text-red-700 hover:underline">
+                        <button className="text-destructive hover:underline">
                           移除
                         </button>
                       </Form>
                     </li>
                   ))}
                   {group.grants.length === 0 ? (
-                    <li className="text-slate-500">尚无授权。</li>
+                    <li className="text-muted-foreground">尚无授权。</li>
                   ) : null}
                 </ul>
                 <Form method="post" className="mt-3 grid gap-2 sm:grid-cols-3">
@@ -298,7 +298,7 @@ export default function GroupAdministration({
                       </option>
                     ))}
                   </select>
-                  <button className="rounded-md border px-3 py-1.5 text-sm hover:bg-slate-50">
+                  <button className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted">
                     添加授权
                   </button>
                 </Form>
@@ -310,7 +310,7 @@ export default function GroupAdministration({
                   {group.members.map((member) => (
                     <li
                       key={member.userId}
-                      className="flex items-center justify-between gap-3 rounded bg-slate-50 px-3 py-2"
+                      className="flex items-center justify-between gap-3 rounded bg-muted px-3 py-2"
                     >
                       <span>
                         {member.displayName ?? member.handle ?? member.userId}
@@ -328,14 +328,14 @@ export default function GroupAdministration({
                           name="userId"
                           value={member.userId}
                         />
-                        <button className="text-red-700 hover:underline">
+                        <button className="text-destructive hover:underline">
                           移除
                         </button>
                       </Form>
                     </li>
                   ))}
                   {group.members.length === 0 ? (
-                    <li className="text-slate-500">暂无成员。</li>
+                    <li className="text-muted-foreground">暂无成员。</li>
                   ) : null}
                 </ul>
                 <Form method="post" className="mt-3 flex gap-2">
@@ -347,7 +347,7 @@ export default function GroupAdministration({
                     placeholder="用户 ID"
                     className="min-w-0 flex-1 rounded-md border px-2 py-1.5 text-sm"
                   />
-                  <button className="rounded-md border px-3 py-1.5 text-sm hover:bg-slate-50">
+                  <button className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted">
                     添加成员
                   </button>
                 </Form>
@@ -360,7 +360,7 @@ export default function GroupAdministration({
                     placeholder="用户 ID"
                     className="min-w-0 flex-1 rounded-md border px-2 py-1.5 text-sm"
                   />
-                  <button className="rounded-md border px-3 py-1.5 text-sm text-red-700 hover:bg-red-50">
+                  <button className="rounded-md border px-3 py-1.5 text-sm text-destructive hover:bg-destructive-soft">
                     移除成员
                   </button>
                 </Form>
@@ -368,7 +368,7 @@ export default function GroupAdministration({
                   <Form method="post" className="mt-5">
                     <input type="hidden" name="intent" value="delete" />
                     <input type="hidden" name="groupId" value={group.id} />
-                    <button className="text-sm text-red-700 hover:underline">
+                    <button className="text-sm text-destructive hover:underline">
                       删除用户组
                     </button>
                   </Form>
@@ -378,7 +378,7 @@ export default function GroupAdministration({
           </article>
         ))}
         {loaderData.groups.length === 0 ? (
-          <p className="text-sm text-slate-500">尚无用户组。</p>
+          <p className="text-sm text-muted-foreground">尚无用户组。</p>
         ) : null}
       </section>
     </main>

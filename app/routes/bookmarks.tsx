@@ -92,10 +92,10 @@ export default function BookmarksPage({ loaderData }: Route.ComponentProps) {
     <main className="mx-auto max-w-3xl px-6 py-12">
       <div className="flex items-baseline justify-between gap-4">
         <div>
-          <p className="text-sm text-slate-500">保存的帖子</p>
+          <p className="text-sm text-muted-foreground">保存的帖子</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight">收藏</h1>
         </div>
-        <Link className="text-sm text-blue-700 hover:underline" to="/">
+        <Link className="text-sm text-link hover:underline" to="/">
           返回论坛
         </Link>
       </div>
@@ -123,7 +123,7 @@ export default function BookmarksPage({ loaderData }: Route.ComponentProps) {
               placeholder="新建文件夹"
               className="rounded-md border px-2 py-1 text-sm"
             />
-            <button className="rounded-md border px-3 py-1 text-sm hover:bg-slate-50">
+            <button className="rounded-md border px-3 py-1 text-sm hover:bg-muted">
               创建
             </button>
           </Form>
@@ -133,7 +133,7 @@ export default function BookmarksPage({ loaderData }: Route.ComponentProps) {
             {loaderData.folders.map((folder) => (
               <Link
                 key={folder.id}
-                className="rounded-full border px-3 py-1 text-xs hover:bg-slate-50"
+                className="rounded-full border px-3 py-1 text-xs hover:bg-muted"
                 to={`/bookmarks?folder=${folder.id}`}
               >
                 {folder.name} ({folder.itemCount})
@@ -145,25 +145,25 @@ export default function BookmarksPage({ loaderData }: Route.ComponentProps) {
       {loaderData.error ? (
         <p
           role="alert"
-          className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+          className="mt-4 rounded-md border border-destructive-border bg-destructive-soft p-3 text-sm text-destructive-soft-foreground"
         >
           {loaderData.error}
         </p>
       ) : null}
       {loaderData.bookmarks.length === 0 ? (
-        <p className="mt-10 rounded-lg border border-dashed p-8 text-center text-sm text-slate-500">
+        <p className="mt-10 rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
           还没有收藏帖子。
         </p>
       ) : (
         <ol className="mt-8 space-y-5">
           {loaderData.bookmarks.map((bookmark) => (
             <li key={bookmark.postId} className="rounded-lg border p-5">
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-muted-foreground">
                 {bookmark.authorName ?? bookmark.authorHandle ?? "未署名用户"} ·{" "}
                 {bookmark.boardTitle}
               </p>
               <Link
-                className="mt-1 block text-lg font-semibold hover:text-blue-700"
+                className="mt-1 block text-lg font-semibold hover:text-link-hover"
                 to={`/threads/${bookmark.threadId}#post-${bookmark.postId}`}
               >
                 {bookmark.threadTitle}
@@ -178,7 +178,7 @@ export default function BookmarksPage({ loaderData }: Route.ComponentProps) {
                     <a
                       key={attachment.id}
                       href={attachment.url}
-                      className="text-xs text-blue-700 hover:underline"
+                      className="text-xs text-link hover:underline"
                       target="_blank"
                       rel="noreferrer"
                     >
@@ -202,7 +202,7 @@ export default function BookmarksPage({ loaderData }: Route.ComponentProps) {
                       : "/bookmarks"
                   }
                 />
-                <button className="text-sm text-slate-600 hover:text-red-700">
+                <button className="text-sm text-muted-foreground hover:text-destructive">
                   取消收藏
                 </button>
               </Form>
@@ -231,7 +231,7 @@ export default function BookmarksPage({ loaderData }: Route.ComponentProps) {
                         value={bookmark.postId}
                       />
                       <input type="hidden" name="add" value="true" />
-                      <button className="rounded-full border px-2 py-0.5 text-xs text-slate-600 hover:bg-slate-50">
+                      <button className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground hover:bg-muted">
                         + {folder.name}
                       </button>
                     </Form>
@@ -244,7 +244,7 @@ export default function BookmarksPage({ loaderData }: Route.ComponentProps) {
       )}
       {loaderData.nextCursor ? (
         <Link
-          className="mt-5 inline-block text-sm text-blue-700 hover:underline"
+          className="mt-5 inline-block text-sm text-link hover:underline"
           to={`/bookmarks?cursor=${loaderData.nextCursor}`}
         >
           加载更多
